@@ -1,0 +1,20 @@
+# CareRelay — build status
+
+_Updated after every finished task. If a session stops, the next one starts with:_
+"Read docs/STATUS.md and docs/MASTER_GUIDE.txt, then continue."
+
+**Deadline:** Tue 1 Dec 2026, 03:00 AM PKT · **Internal target:** Mon 30 Nov, 9:00 PM PKT · **Feature freeze:** Sun 29 Nov, 6:00 PM PKT
+
+## Done
+- 26 Nov — Environment checked: Node 24.19.0, npm 11.17.0, git 2.55.0, Python 3.14, pdftotext present. Missing: Java, Firebase CLI, Android SDK/adb, gitleaks. Disk free: C: 34 GB, H: 71 GB.
+- 26 Nov — `git init -b main`; folder layout per guide 8.9; LICENSE (Apache-2.0); .gitignore; docs/MASTER_GUIDE.pdf + .txt; DECISIONS.md; STATUS.md.
+- 26 Nov — Agent files in `.claude/agents/` (Appendix A, 11 agents).
+
+## In progress
+- Planner writing docs/PLAN.md.
+
+## Blocked / waiting on owner
+- **HC1** (installs + `firebase login`) — see Manager's message for numbered steps.
+
+## Next step
+- After HC1: Phase 1 — ai-hybrid-engineer (shared/ files + reference TS logic with Vitest) and firebase-backend (rules + emulator tests) in parallel, then web-frontend shell.

@@ -1,0 +1,47 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+.gradle/
+*.apk
+*.aab
+
+# Secrets and local config (never commit)
+.env*
+!.env.example
+*.keystore
+*.jks
+*.p12
+local.properties
+debug-tokens.txt
+service-account*.json
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Apple (not built, kept per guide 8.9)
+DerivedData/
+xcuserdata/
+
+# Test output
+playwright-report/
+test-results/
+coverage/
+.lighthouseci/
+
+# Editors / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Original source PDFs at repo root (canonical copy lives in docs/)
+/CareRelay_Master_Build_Guide.pdf
+/BuildHybridAI_Official_Rules.pdf
+
+# Claude Code local settings
+.claude/settings.local.json
