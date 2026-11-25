@@ -15,7 +15,7 @@ _All times PKT. Deadline Tue 1 Dec 03:00 · internal submit target Mon 30 Nov 21
 
 HC1 (installs + `firebase login`) is not done yet, so everything that needs Java, the Firebase CLI, Android Studio or gitleaks starts
 about half a day later than 17.3. Work that needs only Node 24 / npm (already installed) starts now. The freeze (Sun 18:00) does not move,
-so the slip is absorbed in Phase 4 (Android P1 and web polish), which is where the cut list bites first.
+so the slip is absorbed in Phase 4 (Android P1 and web polish), (owner policy: no cuts — see "Owner policy" below).
 
 ### What each checkpoint unblocks
 
@@ -147,7 +147,7 @@ so the slip is absorbed in Phase 4 (Android P1 and web polish), which is where t
 - Accept: two model instances per 12 (PREVIEW_FAST → STABLE fallback, VERIFY error type; `@Generable` nested lists VERIFY); `checkStatus()` card shows UNAVAILABLE on test phone with correct copy; consent → cloud chip; Private → plain note; banner; BUSY/quota → next rung; font scale 200% test; TalkBack labels; Compose UI tests green.
 
 **P4-A5 · Android F9** · android-dev · P1 · 2 h · deps: A4 · Accept: digest from test phone matches web behaviour (unit tests + one real cloud run).
-**P4-A6 · Android F10/F11/F12** · android-dev · P1 · 4 h · deps: A4 · Accept: per 5.2; Tink-encrypted private words in DataStore; first to cut.
+**P4-A6 · Android F10/F11/F12** · android-dev · P1 · 4 h · deps: A4 · Accept: per 5.2; Tink-encrypted private words in DataStore.
 
 **P4-S7 · Benchmark page (F13) + method** · ai-hybrid-engineer · P2 · 3 h · deps: S5 · gate: LAPTOP for device-only
 - Files: `web/src/ui/screens/Bench`, `docs/BENCHMARK.md` method.
@@ -187,7 +187,13 @@ so the slip is absorbed in Phase 4 (Android P1 and web polish), which is where t
 - Owner checkpoints are on the critical path three times (HC1, HC2, HC3). Pre-HC1 tasks (S1, S2, S3, S4, W1, B1, B3, Q1, D1) should be
   finished before HC1 completes so the team is never idle waiting.
 
-## Cut list (if time slips — cut in this order; re-plan at each phase end)
+## Owner policy (26 Nov 2026): NO CUTS
+
+The owner decided in chat: nothing is skipped, cut or rushed because of the deadline. Every P0, P1 and P2 item is built and tested
+properly. The list below is kept only as a historical reference and must **not** be used to drop work. If time becomes tight, the
+Manager reports it to the owner; only the owner can decide to change scope.
+
+### (Superseded) former cut list
 
 P2 first:
 1. P4-S7 benchmark page (README states it was not run; never estimate numbers).

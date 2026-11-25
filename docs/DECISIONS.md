@@ -8,6 +8,9 @@ Format: date (PKT) · item · source · result. Items marked VERIFY in the maste
 | 26 Nov 2026 | LICENSE | https://www.apache.org/licenses/LICENSE-2.0.txt | Full Apache-2.0 text, unmodified, 202 lines, sha256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`. |
 | 26 Nov 2026 | Default branch | Manager | `main` (matches release step R4 `git push -u origin main`). |
 | 26 Nov 2026 | Devpost "Built with" tags (16.4) | Guide 7.3 (iOS not built) | Drop `apple-foundation-models`, `swift`, `swiftui` from the tag list; claiming them would be untrue. docs-writer to apply. |
+| 26 Nov 2026 | Scope policy | Owner, in chat | **No cuts.** All P0/P1/P2 features are built and tested properly; nothing is skipped or rushed because of the deadline. Cut list in PLAN.md is superseded. Only the owner can change scope. |
+| 26 Nov 2026 | HC1 installs by Manager | npm; api.adoptium.net; github.com/gitleaks releases; dl.google.com repository2-3.xml | Firebase CLI 15.37.0 (npm global; protobufjs postinstall skipped by npm allow-scripts — watch for errors). Temurin JDK 21.0.13.1+2 zip, sha256 verified, at `<local folder>`; user JAVA_HOME + PATH set. gitleaks 8.30.1, sha256 verified, at `<local path>`. Android cmdline-tools 16111833, sha1 verified, at `<local folder>`; ANDROID_HOME set. |
+| 26 Nov 2026 | Android SDK packages | Windows "Application Control policy" (Smart App Control) | `sdkmanager.bat` now delegates to `android.exe`, which Windows blocks ("An Application Control policy has blocked this file"). Not bypassed (security control). Path: owner installs signed Android Studio and uses its SDK Manager with SDK location `<local folder>`; owner accepts SDK licences. |
 | 26 Nov 2026 | Root copies of the PDFs | Manager | Git-ignored to avoid duplicates; canonical copy is `docs/MASTER_GUIDE.pdf`. |
 
 ## Open questions for the owner (decide before release, HC4)

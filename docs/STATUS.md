@@ -12,8 +12,11 @@ _Updated after every finished task. If a session stops, the next one starts with
 
 - 26 Nov — Planner wrote docs/PLAN.md (≈40 tasks, gates HC1–HC6, critical path, cut list).
 
+- 26 Nov — Owner policy: NO CUTS (PLAN.md + DECISIONS.md updated).
+- 26 Nov — Manager installed: Firebase CLI 15.37.0, Temurin JDK 21.0.13.1 (<local folder>), gitleaks 8.30.1, Android cmdline-tools (<local folder>). User PATH/JAVA_HOME/ANDROID_HOME set. gitleaks scan of repo: no leaks.
+
 ## In progress
-- Nothing running. Waiting at HC1.
+- Nothing running. Waiting at HC1 remainder: owner runs `firebase login`; owner installs Android Studio (Windows blocks android.exe/sdkmanager) and SDK packages on <local folder>
 
 ## Blocked / waiting on owner
 - **HC1** (installs + `firebase login`) — see Manager's message for numbered steps.
