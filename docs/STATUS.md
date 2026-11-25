@@ -10,8 +10,10 @@ _Updated after every finished task. If a session stops, the next one starts with
 - 26 Nov — `git init -b main`; folder layout per guide 8.9; LICENSE (Apache-2.0); .gitignore; docs/MASTER_GUIDE.pdf + .txt; DECISIONS.md; STATUS.md.
 - 26 Nov — Agent files in `.claude/agents/` (Appendix A, 11 agents).
 
+- 26 Nov — Planner wrote docs/PLAN.md (≈40 tasks, gates HC1–HC6, critical path, cut list).
+
 ## In progress
-- Planner writing docs/PLAN.md.
+- Nothing running. Waiting at HC1.
 
 ## Blocked / waiting on owner
 - **HC1** (installs + `firebase login`) — see Manager's message for numbered steps.
