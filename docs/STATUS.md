@@ -4,27 +4,24 @@ _Updated after every finished task. If a session stops, the next one starts with
 "Read docs/STATUS.md and docs/MASTER_GUIDE.txt, then continue."
 
 **Deadline:** Tue 1 Dec 2026, 03:00 AM PKT · **Internal target:** Mon 30 Nov, 9:00 PM PKT · **Feature freeze:** Sun 29 Nov, 6:00 PM PKT
+**Owner policies:** NO CUTS (every P0/P1/P2 built properly). NEVER anything paid, for any purpose, without the owner's explicit permission. Never deploy/push without the owner's chat command.
 
 ## Done
-- 26 Nov — Environment checked: Node 24.19.0, npm 11.17.0, git 2.55.0, Python 3.14, pdftotext present. Missing: Java, Firebase CLI, Android SDK/adb, gitleaks. Disk free: C: 34 GB, H: 71 GB.
-- 26 Nov — `git init -b main`; folder layout per guide 8.9; LICENSE (Apache-2.0); .gitignore; docs/MASTER_GUIDE.pdf + .txt; DECISIONS.md; STATUS.md.
-- 26 Nov — Agent files in `.claude/agents/` (Appendix A, 11 agents).
-
-- 26 Nov — Planner wrote docs/PLAN.md (≈40 tasks, gates HC1–HC6, critical path, cut list).
-
-- 26 Nov — Owner policy: NO CUTS (PLAN.md + DECISIONS.md updated).
-- 26 Nov — Manager installed: Firebase CLI 15.37.0, Temurin JDK 21.0.13.1 (<local folder>), gitleaks 8.30.1, Android cmdline-tools (<local folder>). User PATH/JAVA_HOME/ANDROID_HOME set. gitleaks scan of repo: no leaks.
-
-- 26 Nov — **HC1 complete.** Owner logged in to Firebase CLI; Android Studio + SDK (API 37, build-tools 37, adb) at <local path>; env vars fixed; Gradle cache on <local folder>
+- 26 Nov — Phase 0: repo, layout, LICENSE, guide copy, 11 agents, PLAN.md.
+- 26 Nov — HC1: Firebase CLI 15.37.0 (use `firebase.cmd` in PowerShell), JDK 21 (<local folder>), gitleaks 8.30.1, Android Studio + SDK at <local path> (API 37), Gradle cache <local folder>
+- 26 Nov — P1-S1/S2/S3/S4: shared/ (now **v6**), reference AI engine in web/src/ai, token generator, contrast test, check-shared.
+- 26 Nov — P1-W1/W2: web scaffold; Firebase init + anonymous auth (emulator test 5/5).
+- 26 Nov — P1-B1/B2/B3: rules (hardened; **618/618** on emulator), config, RC template, OWNER_CONSOLE_STEPS.md, CLIENT_WRITE_CONTRACT.md.
+- 26 Nov — P1-Q1 CI + check-forbidden; P1-SEC1 gitleaks config, REVIEW-P1 + RETEST; P1-D1 SUBMISSION skeleton.
+- 26 Nov — HC2 part: projects **prod `carerelay-hybrid-38729`**, **dev `carerelay-dev-38729`** (Spark), web + Android apps registered in both, web config in repo, `.firebaserc` aliases (default stays demo-carerelay).
 
 ## In progress
-- Nothing running.
-
-## Next step
-- Phase 1 pre-HC2 work (Node-only + emulator): ai-hybrid-engineer S1–S4, firebase-backend B1–B3 (rules tests on emulator now possible), web-frontend W1, qa Q1, security SEC1, docs D1. Then HC2 (owner creates Firebase project on Spark).
+- ai-hybrid-engineer: vitals-list guard (BP lists not over-redacted) — shared/ + web/src/ai uncommitted until verified.
 
 ## Blocked / waiting on owner
-- **HC1** (installs + `firebase login`) — see Manager's message for numbered steps.
+- **HC2 console** (both projects): Firestore (eur3, production mode), Authentication (Anonymous + Email/Password), AI Logic (Gemini Developer API only). Then: reCAPTCHA Enterprise web key + App Check debug token registration.
 
 ## Next step
-- After HC1: Phase 1 — ai-hybrid-engineer (shared/ files + reference TS logic with Vitest) and firebase-backend (rules + emulator tests) in parallel, then web-frontend shell.
+1. Verify + commit vitals guard; security-engineer final retest → Phase-1 security gate.
+2. After owner "done": `firebase.cmd firestore:databases:list --project dev|prod` to confirm eur3; deploy rules/indexes to **dev only** needs owner's OK.
+3. Phase 2 (web core F1, F2, F4, F5, F6, F7) per PLAN.md, following CLIENT_WRITE_CONTRACT.md; `loadAI()` must refuse in emulator mode.
