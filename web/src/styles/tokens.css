@@ -1,0 +1,84 @@
+/*
+ * TEMPORARY hand-written copy of the MASTER_GUIDE 9.1 colour tokens.
+ * This file will be REPLACED by scripts/gen-tokens.mjs (generated from shared/design-tokens.json).
+ * Do not add app styles here; keep only token variables.
+ *
+ * Theme selection:
+ *   - default: follows prefers-color-scheme
+ *   - <html data-theme="light"> or <html data-theme="dark"> forces a theme (manual toggle)
+ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --cr-bg: #fbf8f4;
+  --cr-surface: #ffffff;
+  --cr-surface2: #f3eee7;
+  --cr-line: #e2dad0;
+  --cr-ink: #1f2430;
+  --cr-ink2: #545b69;
+  --cr-primary: #2f6f62;
+  --cr-on-primary: #ffffff;
+  --cr-primary-soft: #ddede8;
+  --cr-cloud: #2f5da8;
+  --cr-cloud-soft: #e3eaf7;
+  --cr-accent: #b9621f;
+  --cr-accent-soft: #fbebdc;
+  --cr-danger: #b3261e;
+  --cr-danger-soft: #fce8e6;
+  --cr-neutral-chip: #ece7e0;
+  --cr-neutral-chip-text: #545b69;
+  --cr-kind-mood: #7a5aa6;
+  --cr-kind-vitals: #2f5da8;
+  --cr-kind-activity: #3d7a3a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --cr-bg: #14171c;
+    --cr-surface: #1c2027;
+    --cr-surface2: #252a33;
+    --cr-line: #343a46;
+    --cr-ink: #eceff4;
+    --cr-ink2: #a9b1be;
+    --cr-primary: #6cc0ad;
+    --cr-on-primary: #0e1f1b;
+    --cr-primary-soft: #1e3a34;
+    --cr-cloud: #8fb0ec;
+    --cr-cloud-soft: #1f2c44;
+    --cr-accent: #f0a35e;
+    --cr-accent-soft: #3a2a1c;
+    --cr-danger: #f2b8b5;
+    --cr-danger-soft: #3b1f1d;
+    --cr-neutral-chip: #2b303a;
+    --cr-neutral-chip-text: #a9b1be;
+    --cr-kind-mood: #c3a8ee;
+    --cr-kind-vitals: #8fb0ec;
+    --cr-kind-activity: #8fcb8a;
+  }
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --cr-bg: #14171c;
+  --cr-surface: #1c2027;
+  --cr-surface2: #252a33;
+  --cr-line: #343a46;
+  --cr-ink: #eceff4;
+  --cr-ink2: #a9b1be;
+  --cr-primary: #6cc0ad;
+  --cr-on-primary: #0e1f1b;
+  --cr-primary-soft: #1e3a34;
+  --cr-cloud: #8fb0ec;
+  --cr-cloud-soft: #1f2c44;
+  --cr-accent: #f0a35e;
+  --cr-accent-soft: #3a2a1c;
+  --cr-danger: #f2b8b5;
+  --cr-danger-soft: #3b1f1d;
+  --cr-neutral-chip: #2b303a;
+  --cr-neutral-chip-text: #a9b1be;
+  --cr-kind-mood: #c3a8ee;
+  --cr-kind-vitals: #8fb0ec;
+  --cr-kind-activity: #8fcb8a;
+}
