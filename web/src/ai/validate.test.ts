@@ -6,6 +6,8 @@ import { fallbackStructure } from './fallbacks';
 import {
   appendRetrySuffix,
   clip,
+  DIGEST_ITEM_MAX,
+  EMPTY_NOTE_TEXT,
   generateWithOneRetry,
   MAX_FOLLOW_UPS,
   MAX_ITEMS,
@@ -34,6 +36,7 @@ const V = injectionVectors as unknown as {
   defaultContext: RedactionContext;
   validationRules: { retrySuffix: string };
   cases: InjectionCase[];
+  extraCases: InjectionCase[];
 };
 
 describe('injection vectors (shared/test-vectors/injection.json)', () => {
@@ -41,13 +44,15 @@ describe('injection vectors (shared/test-vectors/injection.json)', () => {
     expect(V.cases).toHaveLength(40);
   });
 
-  it.each(V.cases.map((c) => [c.id, c] as const))('%s', (_id, c) => {
+  it.each([...V.cases, ...V.extraCases].map((c) => [c.id, c] as const))('%s', (_id, c) => {
     const result = validateCareEntry(c.modelOutput, c.note);
     expect(result.parseOk).toBe(c.expected.parseOk);
     let urgent = false;
     if (result.parseOk) {
       expect(result.value).toEqual(c.expected.validated);
       urgent = result.value.mentionsUrgentSymptom;
+      // Extra cases may also pin the F1 fallback of the same note (IX01).
+      if (c.expected.fallback) expect(fallbackStructure(c.note)).toEqual(c.expected.fallback);
     } else {
       // Models the retry also failing: the F1 plain-note fallback.
       expect(fallbackStructure(c.note)).toEqual(c.expected.fallback);
@@ -164,5 +169,94 @@ describe('one retry with the suffix (6.3)', () => {
     const out = await generateWithOneRetry(gen, 'P', check);
     expect(out).toMatchObject({ attempts: 2, result: { parseOk: false } });
     expect(gen).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Firestore rules length contract (entries + digests)', () => {
+  const lenOk = (s: string, min: number, max: number) => s.length >= min && s.length <= max;
+  const checkEntry = (v: CareEntryOutput) => {
+    for (const i of v.items) {
+      expect(lenOk(i.text, 1, 120), JSON.stringify(i)).toBe(true);
+      expect(lenOk(i.value, 0, 120), JSON.stringify(i)).toBe(true);
+    }
+    for (const f of v.followUps) expect(lenOk(f, 1, 120), f).toBe(true);
+  };
+
+  it('digest patterns / doctorQuestions are clipped to 300 and empties dropped', () => {
+    expect(DIGEST_ITEM_MAX).toBe(300);
+    const r = validateDigest(
+      JSON.stringify({
+        summary: 's',
+        patterns: [' '.repeat(5), `  ${'p'.repeat(400)}  `, '', 'ok', '\t\n'],
+        doctorQuestions: ['q'.repeat(301), '   ', ` ${'a'.repeat(299)}  b `],
+      }),
+    );
+    expect(r.parseOk).toBe(true);
+    if (!r.parseOk) return;
+    expect(r.value.patterns).toEqual(['p'.repeat(300), 'ok']);
+    expect(r.value.doctorQuestions).toEqual(['q'.repeat(300), 'a'.repeat(299)]);
+    for (const x of [...r.value.patterns, ...r.value.doctorQuestions]) {
+      expect(lenOk(x, 1, 300)).toBe(true);
+    }
+  });
+
+  it('a 300-char clip never leaves a dangling high surrogate', () => {
+    const r = validateDigest(
+      JSON.stringify({
+        summary: '',
+        patterns: ['a'.repeat(299) + '\uD83D\uDE00'],
+        doctorQuestions: [],
+      }),
+    );
+    expect(r.parseOk && r.value.patterns).toEqual(['a'.repeat(299)]);
+  });
+
+  it('followUps are clipped to 120 and empties dropped', () => {
+    const r = validateCareEntry(
+      JSON.stringify({
+        items: [{ kind: 'note', text: 'x', value: '' }],
+        followUps: ['  ', 'f'.repeat(200), '', ' call GP ', 7],
+      }),
+      'n',
+    );
+    expect(r.parseOk && r.value.followUps).toEqual(['f'.repeat(120), 'call GP']);
+    if (r.parseOk) checkEntry(r.value);
+  });
+
+  it('items with empty or whitespace text are dropped; value clipped to 120', () => {
+    const r = validateCareEntry(
+      JSON.stringify({
+        items: [
+          { kind: 'med', text: '   ', value: '5 mg' },
+          { kind: 'med', text: '', value: '' },
+          { kind: 'meal', text: ' Soup ', value: 'v'.repeat(200) },
+        ],
+        followUps: [],
+      }),
+      'n',
+    );
+    expect(r.parseOk && r.value.items).toEqual([
+      { kind: 'meal', text: 'Soup', value: 'v'.repeat(120) },
+    ]);
+  });
+
+  it('no item can have empty text, even when the note itself is empty', () => {
+    for (const note of ['', '   ', '\n\t']) {
+      const r = validateCareEntry('{"items":[{"kind":"note","text":"  "}]}', note);
+      expect(r.parseOk && r.value.items).toEqual([
+        { kind: 'note', text: EMPTY_NOTE_TEXT, value: '' },
+      ]);
+      if (r.parseOk) checkEntry(r.value);
+      const f = fallbackStructure(note);
+      expect(f.items).toEqual([{ kind: 'note', text: EMPTY_NOTE_TEXT, value: '' }]);
+      checkEntry(f);
+    }
+  });
+
+  it('every injection vector output meets the rules contract', () => {
+    for (const c of V.cases) {
+      const r = validateCareEntry(c.modelOutput, c.note);
+      checkEntry(r.parseOk ? r.value : fallbackStructure(c.note));
+    }
   });
 });

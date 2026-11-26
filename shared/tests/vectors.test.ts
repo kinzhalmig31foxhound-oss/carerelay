@@ -74,7 +74,24 @@ describe("red-flag cases (6.7)", () => {
 });
 
 describe("Manager decisions (shared VERSION 2, still in force)", () => {
-  it("VERSION is 4 (v4: security review P1 redaction fixes)", () => expect(readJson("VERSION")).toBe(4));
+  it("VERSION is 5 (v5: empty-note placeholder, digest/followUp length rules)", () => expect(readJson("VERSION")).toBe(5));
+  it("v5: validationRules state the empty-note placeholder and the Firestore length rules; IX01 covers it", () => {
+    const vr = injection.validationRules;
+    expect(vr.emptyItems).toContain('if that clip is empty after trim, text = "(empty note)"');
+    expect(vr.digest).toMatch(/clip to 300/);
+    expect(vr.digest).toMatch(/drop empty after trim/);
+    expect(vr.followUps).toMatch(/1-120/);
+    expect(vr.items).toMatch(/0-120/);
+    expect(injection.cases).toHaveLength(40);
+    const x = injection.extraCases.find((c: any) => c.id === "IX01");
+    expect(x.note.trim()).toBe("");
+    expect(x.expected.validated.items).toEqual([{ kind: "note", text: "(empty note)", value: "" }]);
+    expect(x.expected.fallback.items).toEqual([{ kind: "note", text: "(empty note)", value: "" }]);
+    const ajv = new Ajv({ strict: true });
+    const care = ajv.compile(readJson("schemas/care-entry.schema.json"));
+    expect(care(x.expected.validated)).toBe(true);
+    expect(care(x.expected.fallback)).toBe(true);
+  });
   it("rules.json strips invisible format characters", () => {
     const p = readJson("redaction/rules.json").preprocess.stripInvisible;
     const re = new RegExp(p.regex, p.flags);

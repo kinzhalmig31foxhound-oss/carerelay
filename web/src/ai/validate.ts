@@ -24,6 +24,21 @@ export const RETRY_SUFFIX = 'Return only valid JSON matching the schema.';
 export const TEXT_MAX = 120;
 export const DIGEST_SUMMARY_MAX = 600;
 export const LABEL_PLAIN_MAX = 300;
+/** Firestore rules: each digest patterns[i] / doctorQuestions[i] is 1-300 chars. */
+export const DIGEST_ITEM_MAX = 300;
+
+/**
+ * Item text when the note itself is empty after trimming. Firestore rules require item
+ * text of 1-120 chars, so an item can never carry empty text. (The composer blocks empty
+ * notes; this is the last line of defence.)
+ */
+export const EMPTY_NOTE_TEXT = '(empty note)';
+
+/** The single plain note item used when no valid item remains: never empty text. */
+export function noteItem(note: string): CareItem {
+  const text = clip(note);
+  return { kind: 'note', text: text === '' ? EMPTY_NOTE_TEXT : text, value: '' };
+}
 
 export const MAX_ITEMS: number = careSchema.properties.items.maxItems;
 export const MAX_FOLLOW_UPS: number = careSchema.properties.followUps.maxItems;
@@ -107,7 +122,7 @@ export function validateCareEntryObject(
     const value = typeof it.value === 'string' ? clip(it.value) : '';
     items.push({ kind, text, value });
   }
-  if (items.length === 0) items.push({ kind: 'note', text: clip(originalNote), value: '' });
+  if (items.length === 0) items.push(noteItem(originalNote));
   return {
     items,
     followUps: stringList(obj.followUps, MAX_FOLLOW_UPS, TEXT_MAX),
@@ -125,7 +140,10 @@ export function validateCareEntry(
   return { parseOk: true, value: validateCareEntryObject(parsed.value, originalNote) };
 }
 
-/** Parse + validate a raw F9 digest response (summary <= 600, patterns <= 5, questions <= 8). */
+/**
+ * Parse + validate a raw F9 digest response: summary <= 600; patterns <= 5 and
+ * questions <= 8, each clipped to 300 and dropped when empty after trimming.
+ */
 export function validateDigest(raw: string): ValidationResult<DigestOutput> {
   const parsed = parseObject(raw);
   if (!parsed.parseOk) return parsed;
@@ -134,8 +152,8 @@ export function validateDigest(raw: string): ValidationResult<DigestOutput> {
     parseOk: true,
     value: {
       summary: stringField(o.summary, DIGEST_SUMMARY_MAX),
-      patterns: stringList(o.patterns, MAX_PATTERNS),
-      doctorQuestions: stringList(o.doctorQuestions, MAX_DOCTOR_QUESTIONS),
+      patterns: stringList(o.patterns, MAX_PATTERNS, DIGEST_ITEM_MAX),
+      doctorQuestions: stringList(o.doctorQuestions, MAX_DOCTOR_QUESTIONS, DIGEST_ITEM_MAX),
     },
   };
 }

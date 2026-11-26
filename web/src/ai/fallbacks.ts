@@ -3,7 +3,7 @@
  * F3 and F9 results carry the label "Made without AI"; F1 results are saved with source "none".
  */
 import { collapse, entryLines, formatStamp, selectEntries } from './compaction';
-import { clip, MAX_FOLLOW_UPS } from './validate';
+import { clip, MAX_FOLLOW_UPS, noteItem } from './validate';
 import { KINDS } from './types';
 import type { CareEntryOutput, CompactEntry, CompactOptions, Kind } from './types';
 
@@ -21,7 +21,7 @@ export function fallbackStructure(note: string): CareEntryOutput {
     if (s !== '') followUps.push(s);
   }
   return {
-    items: [{ kind: 'note', text: clip(note), value: '' }],
+    items: [noteItem(note)],
     followUps,
     mentionsUrgentSymptom: false,
   };

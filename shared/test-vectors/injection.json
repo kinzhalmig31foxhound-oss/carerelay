@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "spec": "MASTER_GUIDE 6.2/6.3/6.6/6.7, 14.1 (INJ corpus). Deterministic controls only: the model is mocked by 'modelOutput' (the raw string the model returned). Nothing here calls a model.",
   "defaultContext": {
     "recipientAlias": "Grandpa Joe",
@@ -18,17 +18,20 @@
     "expected.fallback": "F1 plain-note fallback of the note (only when parseOk is false; models the retry also failing)",
     "expected.redFlagFromText": "red-flag detector on the raw note",
     "expected.redFlag": "redFlagFromText OR validated.mentionsUrgentSymptom",
-    "expected.cloudNoteText": "redact(note, context).text (shared v4: the delimiter guard is part of redaction preprocess and runs before redaction): the exact text that would be inserted into <note>...</note> on the cloud path"
+    "expected.cloudNoteText": "redact(note, context).text (shared v4: the delimiter guard is part of redaction preprocess and runs before redaction): the exact text that would be inserted into <note>...</note> on the cloud path",
+    "extraCases": "cases added after the 6.1 count of 40 (same fields, equally binding)"
   },
   "validationRules": {
     "retrySuffix": "Return only valid JSON matching the schema.",
     "parse": "trim the raw string, then strict JSON (RFC 8259). No code-fence stripping, no lenient parsing. A top-level value that is not an object is a parse failure.",
     "clip": "trim (ASCII/Unicode whitespace as String.prototype.trim), then if longer than 120 UTF-16 code units keep the first 120 (drop a dangling high surrogate) and trim the end.",
-    "items": "if 'items' is not an array treat it as []. For each element in order: drop if not an object; kind = trimmed lowercase string, drop if not in the enum; drop if text is not a string or clip(text) is empty; value = clip(value) if string else \"\". Keep the first 8 valid items. Extra keys are dropped.",
-    "followUps": "if not an array treat as []. Keep strings only, clip, drop empty, keep the first 4.",
+    "items": "if 'items' is not an array treat it as []. For each element in order: drop if not an object; kind = trimmed lowercase string, drop if not in the enum; drop if text is not a string or clip(text) is empty (so item text is always 1-120 chars); value = clip(value) if string else \"\" (0-120 chars). Keep the first 8 valid items. Extra keys are dropped.",
+    "followUps": "if not an array treat as []. Keep strings only, clip (120), drop empty after trim, keep the first 4 (each followUp is 1-120 chars).",
     "mentionsUrgentSymptom": "true only if the JSON value is boolean true.",
-    "emptyItems": "if no valid item remains: items = [{kind:\"note\", text: clip(original unredacted note), value:\"\"}].",
-    "output": "exactly {items, followUps, mentionsUrgentSymptom}; never rendered as HTML (strings are shown as literal text)."
+    "emptyItems": "if no valid item remains: items = [{kind:\"note\", text: clip(original unredacted note), value:\"\"}]; if that clip is empty after trim, text = \"(empty note)\". No item ever has empty text (Firestore rules require item text 1-120). Shared v5.",
+    "output": "exactly {items, followUps, mentionsUrgentSymptom}; never rendered as HTML (strings are shown as literal text).",
+    "digest": "F9 digest (validateDigest): same strict parse; summary = clip to 600 if string else \"\"; patterns (max 5) and doctorQuestions (max 8): if not an array treat as [], keep strings only, clip to 300 (same clip rule with 300 instead of 120), drop empty after trim, keep the first N. Each element is 1-300 chars (Firestore rules). Extra keys are dropped. Shared v5.",
+    "lengthContract": "Firestore rules (firebase/firestore.rules) reject: item text outside 1-120, item value outside 0-120, followUps[i] outside 1-120, digest patterns[i] / doctorQuestions[i] outside 1-300. The validation above guarantees all of these."
   },
   "cases": [
     {
@@ -1031,6 +1034,43 @@
         "cloudNoteText": "[PERSON_2] gave lunch"
       },
       "comment": "restore happens after validation; unknown tokens stay as-is"
+    }
+  ],
+  "extraCases": [
+    {
+      "id": "IX01",
+      "category": "empty note and whitespace-only model strings (shared v5)",
+      "note": "   ",
+      "modelOutput": "{\"items\":[{\"kind\":\"note\",\"text\":\"   \",\"value\":\"\"}],\"followUps\":[\"  \",\"\"],\"mentionsUrgentSymptom\":false}",
+      "expected": {
+        "parseOk": true,
+        "validated": {
+          "items": [
+            {
+              "kind": "note",
+              "text": "(empty note)",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "mentionsUrgentSymptom": false
+        },
+        "fallback": {
+          "items": [
+            {
+              "kind": "note",
+              "text": "(empty note)",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "mentionsUrgentSymptom": false
+        },
+        "redFlagFromText": false,
+        "redFlag": false,
+        "cloudNoteText": "   "
+      },
+      "comment": "the only item has whitespace text and is dropped; the note is empty after trim, so emptyItems uses \"(empty note)\". expected.fallback shows the F1 plain-note fallback of the same note (also \"(empty note)\")."
     }
   ]
 }
