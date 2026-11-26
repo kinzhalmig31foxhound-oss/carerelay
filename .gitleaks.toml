@@ -1,0 +1,127 @@
+# CareRelay gitleaks configuration (gitleaks 8.30.1). Guide 14.3; PLAN P1-SEC1.
+# Run from the repo root:
+#   gitleaks detect --source . --redact -v
+#   gitleaks detect --source . --log-opts="--all" --redact
+# gitleaks picks up ./.gitleaks.toml automatically; pass --config .gitleaks.toml to be explicit.
+#
+# Syntax checked against the gitleaks README ("Configuration") and the v8.30.1 default
+# config (config/gitleaks.toml). Regexes are Go RE2: no lookarounds.
+
+title = "CareRelay gitleaks config"
+
+[extend]
+# Keep every built-in rule (gcp-api-key, private-key, generic-api-key, ...). Nothing disabled.
+useDefault = true
+
+# ---------------------------------------------------------------------------------------
+# Firebase App Check debug tokens (guide 8.6, 14.3: "debug tokens never committed").
+# A debug token is a UUID. Web: self.FIREBASE_APPCHECK_DEBUG_TOKEN = "<uuid>" (the value
+# `true` is fine and is NOT matched). Android/web logs print the token next to the words
+# "debug token" / "debug secret"; a pasted log line is caught by the proximity rule.
+# ---------------------------------------------------------------------------------------
+[[rules]]
+id = "carerelay-appcheck-debug-token-assignment"
+description = "Firebase App Check debug token (UUID) assigned to FIREBASE_APPCHECK_DEBUG_TOKEN or an appCheckDebugToken-style variable"
+regex = '''(?i)(?:FIREBASE_APPCHECK_DEBUG_TOKEN|app_?check_?debug_?token|appcheck[._-]debug[._-]token)["'\]]?\s*(?:=|:|:=|=>|\()\s*["'`]?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'''
+secretGroup = 1
+keywords = ["firebase_appcheck_debug_token", "appcheckdebugtoken", "appcheck_debug_token", "app_check_debug_token", "appcheck.debug.token", "appcheck-debug-token", "appcheck_debug.token"]
+tags = ["firebase", "app-check", "carerelay"]
+
+[[rules]]
+id = "carerelay-appcheck-debug-token-nearby"
+description = "UUID within 120 characters after 'debug token' / 'debug secret' (pasted App Check console or logcat output)"
+regex = '''(?i)debug[ _-]?(?:token|secret)[\s\S]{0,120}?\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b'''
+secretGroup = 1
+keywords = ["debug token", "debug_token", "debug-token", "debugtoken", "debug secret", "debug_secret", "debug-secret", "debugsecret"]
+tags = ["firebase", "app-check", "carerelay"]
+
+# ---------------------------------------------------------------------------------------
+# Google service-account JSON keys (guide 14.3). The built-in "private-key" rule catches
+# the PEM body; these catch the file even if the key body was trimmed, and by file name.
+# ---------------------------------------------------------------------------------------
+[[rules]]
+id = "carerelay-gcp-service-account-json"
+description = "Google service-account key JSON (\"type\": \"service_account\")"
+regex = '''"type"\s*:\s*"service_account"'''
+keywords = ["service_account"]
+tags = ["gcp", "service-account", "carerelay"]
+
+[[rules]]
+id = "carerelay-gcp-service-account-key-id"
+description = "Google service-account private_key_id (40 hex chars)"
+regex = '''"private_key_id"\s*:\s*"([0-9a-f]{40})"'''
+secretGroup = 1
+keywords = ["private_key_id"]
+tags = ["gcp", "service-account", "carerelay"]
+
+[[rules]]
+id = "carerelay-service-account-file"
+description = "File named like a service-account / firebase-adminsdk key"
+path = '''(?i)(?:^|[/\\])(?:service[-_]?account[^/\\]*|[^/\\]*-firebase-adminsdk-[^/\\]*)\.json$'''
+tags = ["gcp", "service-account", "carerelay"]
+
+# ---------------------------------------------------------------------------------------
+# Android signing: keystore files and keystore / key passwords (guide 14.1 "keystore outside
+# repo"). Only literal values are flagged; System.getenv(...), providers.*, ${VAR} are not.
+# ---------------------------------------------------------------------------------------
+[[rules]]
+id = "carerelay-keystore-file"
+description = "Keystore / PKCS#12 file in the tree"
+path = '''(?i)\.(?:jks|keystore|p12|pfx)$'''
+tags = ["android", "signing", "carerelay"]
+
+[[rules]]
+id = "carerelay-gradle-signing-password"
+description = "Literal storePassword / keyPassword in Gradle (Groovy or Kotlin DSL)"
+regex = '''(?i)\b(?:store|key)Password\s*(?:=|\()?\s*["']([^"'$\s]{4,})["']'''
+secretGroup = 1
+keywords = ["storepassword", "keypassword"]
+tags = ["android", "signing", "carerelay"]
+
+
+[[rules]]
+id = "carerelay-properties-signing-password"
+description = "Literal keystore / key password in a .properties or .env style file"
+path = '''(?i)(?:\.properties|(?:^|[/\\])\.env[^/\\]*)$'''
+regex = '''(?im)^\s*(?:android\.injected\.signing\.(?:store|key)\.password|[A-Z_]*(?:KEYSTORE|STORE|KEY|SIGNING)_PASSWORD|storePassword|keyPassword)\s*[=:]\s*["']?([^\s"'$(){}]{4,})'''
+secretGroup = 1
+keywords = ["password"]
+tags = ["android", "signing", "carerelay"]
+
+# ---------------------------------------------------------------------------------------
+# Allow-lists (keep narrow). Each one needs BOTH a path match AND a line-shape match.
+#
+# 1+2: the Firebase web/Android config API key, only in the two files the guide names for it
+# (8.1 step 9: web/src/firebase-config.ts, android/app/google-services.json), and only on the
+# line that holds that key. Reason: https://firebase.google.com/docs/projects/api-keys says
+# "API keys for Firebase services are OK to include in code or checked-in config files".
+# The SAME page says the Gemini Developer API key "should never be included in your code or
+# configuration files"; it also starts with AIza, so there is NO global AIza allow-list: an
+# AIza key anywhere else (or under another field name in these files) is still reported.
+# Tested: a second AIza value under another name in firebase-config.ts is reported.
+#
+# 3: a documented, truncated placeholder (not a token) in the owner click-list.
+# ---------------------------------------------------------------------------------------
+[[allowlists]]
+description = "Firebase web config apiKey (public by design) - web/src/firebase-config.ts, apiKey line only"
+targetRules = ["gcp-api-key", "generic-api-key"]
+condition = "AND"
+paths = ['''(?:^|[/\\])web[/\\]src[/\\]firebase-config\.ts$''']
+regexTarget = "line"
+regexes = ['''^\s*apiKey\s*:\s*["']AIza[\w-]{35}["']\s*,?\s*$''']
+
+[[allowlists]]
+description = "Firebase Android config current_key (public by design) - android/app/google-services.json, current_key line only"
+targetRules = ["gcp-api-key", "generic-api-key"]
+condition = "AND"
+paths = ['''(?:^|[/\\])android[/\\]app[/\\]google-services\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"current_key"\s*:\s*"AIza[\w-]{35}"\s*$''']
+
+[[allowlists]]
+description = "Documented placeholder (truncated example UUID '123a4567-b89c-...', not a token) in docs/OWNER_CONSOLE_STEPS.md; exact line shape only"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(?:^|[/\\])docs[/\\]OWNER_CONSOLE_STEPS\.md$''']
+regexTarget = "line"
+regexes = ['''AppCheck debug token: "123a4567-b89c-\.\.\."''']
