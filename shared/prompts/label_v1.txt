@@ -1,0 +1,4 @@
+Read the medicine label or care paper in the input. Return JSON with medicineName, strength,
+directions (as written), warnings (as written, max 5) and plainLanguage (one or two simple sentences
+restating the directions; no advice beyond what is written). If unreadable, return empty strings
+and plainLanguage "I couldn't read this clearly."

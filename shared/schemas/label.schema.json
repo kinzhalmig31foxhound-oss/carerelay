@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "medicineName": { "type": "string" },
+    "strength": { "type": "string" },
+    "directions": { "type": "string" },
+    "warnings": { "type": "array", "maxItems": 5, "items": { "type": "string" } },
+    "plainLanguage": { "type": "string", "description": "max 300 chars" }
+  },
+  "required": ["medicineName","strength","directions","warnings","plainLanguage"]
+}

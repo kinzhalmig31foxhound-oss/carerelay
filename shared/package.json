@@ -1,0 +1,14 @@
+{
+  "name": "@carerelay/shared-tests",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Acceptance tests for the shared CareRelay contract files (P1-S1, P1-S2). Not published.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "vitest": "5.1.2"
+  }
+}

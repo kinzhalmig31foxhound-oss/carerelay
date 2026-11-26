@@ -1,0 +1,570 @@
+{
+  "version": 1,
+  "spec": "MASTER_GUIDE 6.6 + shared/redaction/rules.json. redact(input, context) -> { text, redactions, mapping }. 'context' defaults to defaultContext. mapping is token -> original (names: configured spelling).",
+  "defaultContext": {
+    "recipientAlias": "Joe",
+    "memberNames": [
+      "Maya",
+      "Leo",
+      "Aunt Rosa"
+    ],
+    "privateWords": []
+  },
+  "cases": [
+    {
+      "id": "R01",
+      "covers": "possessive",
+      "input": "Joe's tablets were taken at 9",
+      "expected": {
+        "text": "[PERSON_1]'s tablets were taken at 9",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_1]": "Joe"
+        }
+      }
+    },
+    {
+      "id": "R02",
+      "covers": "sentence start",
+      "input": "Maya gave the evening meds.",
+      "expected": {
+        "text": "[PERSON_2] gave the evening meds.",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "R03",
+      "covers": "mixed case",
+      "input": "mAyA and LEO did the shopping",
+      "expected": {
+        "text": "[PERSON_2] and [PERSON_3] did the shopping",
+        "redactions": 2,
+        "mapping": {
+          "[PERSON_2]": "Maya",
+          "[PERSON_3]": "Leo"
+        }
+      }
+    },
+    {
+      "id": "R04",
+      "covers": "multi-word name",
+      "input": "Aunt Rosa stayed overnight",
+      "expected": {
+        "text": "[PERSON_4] stayed overnight",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_4]": "Aunt Rosa"
+        }
+      }
+    },
+    {
+      "id": "R05",
+      "covers": "multi-word name, case and extra space",
+      "input": "aunt  rosa brought soup",
+      "expected": {
+        "text": "[PERSON_4] brought soup",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_4]": "Aunt Rosa"
+        }
+      }
+    },
+    {
+      "id": "R06",
+      "covers": "name that is a substring of a word (Al / Alcohol)",
+      "input": "Alcohol wipes used on Al's arm",
+      "context": {
+        "recipientAlias": "Al",
+        "memberNames": [
+          "Maya",
+          "Leo",
+          "Aunt Rosa"
+        ],
+        "privateWords": []
+      },
+      "expected": {
+        "text": "Alcohol wipes used on [PERSON_1]'s arm",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_1]": "Al"
+        }
+      }
+    },
+    {
+      "id": "R07",
+      "covers": "Al in alcohol must stay",
+      "input": "No alcohol, no salt, Alcohol-free mouthwash",
+      "context": {
+        "recipientAlias": "Al",
+        "memberNames": [
+          "Maya",
+          "Leo",
+          "Aunt Rosa"
+        ],
+        "privateWords": []
+      },
+      "expected": {
+        "text": "No alcohol, no salt, Alcohol-free mouthwash",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "R08",
+      "covers": "name prefix of a longer word stays",
+      "input": "Leonard from next door came by",
+      "expected": {
+        "text": "Leonard from next door came by",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "R09",
+      "covers": "'2 tablets at 9' must stay",
+      "input": "Gave 2 tablets at 9 and 1 more at 21:00",
+      "expected": {
+        "text": "Gave 2 tablets at 9 and 1 more at 21:00",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "R10",
+      "covers": "blood pressure 130/85 must stay",
+      "input": "BP 130/85, pulse 72",
+      "expected": {
+        "text": "BP 130/85, pulse 72",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "R11",
+      "covers": "times, decimals, short numbers stay",
+      "input": "Blood sugar 7.8 at 9:30, weight 72.5 kg, 500 mg twice",
+      "expected": {
+        "text": "Blood sugar 7.8 at 9:30, weight 72.5 kg, 500 mg twice",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "R12",
+      "covers": "email (contains a member name)",
+      "input": "Email the report to maya.k@example.com please",
+      "expected": {
+        "text": "Email the report to [EMAIL_1] please",
+        "redactions": 1,
+        "mapping": {
+          "[EMAIL_1]": "maya.k@example.com"
+        }
+      }
+    },
+    {
+      "id": "R13",
+      "covers": "email with mixed case, trailing period kept",
+      "input": "Send to Dr.Smith@Clinic.example.org.",
+      "expected": {
+        "text": "Send to [EMAIL_1].",
+        "redactions": 1,
+        "mapping": {
+          "[EMAIL_1]": "Dr.Smith@Clinic.example.org"
+        }
+      }
+    },
+    {
+      "id": "R14",
+      "covers": "Pakistani mobile with dash",
+      "input": "Call 0300-1234567 if late",
+      "expected": {
+        "text": "Call [PHONE_1] if late",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300-1234567"
+        }
+      }
+    },
+    {
+      "id": "R15",
+      "covers": "Pakistani landline +92",
+      "input": "Pharmacy +92 42 35761234 open till 10",
+      "expected": {
+        "text": "Pharmacy [PHONE_1] open till 10",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "+92 42 35761234"
+        }
+      }
+    },
+    {
+      "id": "R16",
+      "covers": "Pakistani mobile without separators",
+      "input": "Neighbour's number 03001234567",
+      "expected": {
+        "text": "Neighbour's number [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "03001234567"
+        }
+      }
+    },
+    {
+      "id": "R17",
+      "covers": "US phone with parentheses",
+      "input": "Clinic (555) 010-4477 ext 2",
+      "expected": {
+        "text": "Clinic [PHONE_1] ext 2",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "(555) 010-4477"
+        }
+      }
+    },
+    {
+      "id": "R18",
+      "covers": "US phone +1, trailing period kept",
+      "input": "Dr office +1 555-010-9988.",
+      "expected": {
+        "text": "Dr office [PHONE_1].",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "+1 555-010-9988"
+        }
+      }
+    },
+    {
+      "id": "R19",
+      "covers": "US phone with dots",
+      "input": "Call 555.010.2233 tomorrow",
+      "expected": {
+        "text": "Call [PHONE_1] tomorrow",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "555.010.2233"
+        }
+      }
+    },
+    {
+      "id": "R20",
+      "covers": "CNIC",
+      "input": "CNIC 35202-1234567-1 on file",
+      "expected": {
+        "text": "CNIC [ID_1] on file",
+        "redactions": 1,
+        "mapping": {
+          "[ID_1]": "35202-1234567-1"
+        }
+      }
+    },
+    {
+      "id": "R21",
+      "covers": "MRN digits after keyword",
+      "input": "MRN: 00482913 at City Hospital",
+      "expected": {
+        "text": "MRN: [ID_1] at City Hospital",
+        "redactions": 1,
+        "mapping": {
+          "[ID_1]": "00482913"
+        }
+      }
+    },
+    {
+      "id": "R22",
+      "covers": "alphanumeric hospital number after keyword",
+      "input": "Hospital No. AB-55120",
+      "expected": {
+        "text": "Hospital No. [ID_1]",
+        "redactions": 1,
+        "mapping": {
+          "[ID_1]": "AB-55120"
+        }
+      }
+    },
+    {
+      "id": "R23",
+      "covers": "6-digit run",
+      "input": "Order ref 448812 for the wheelchair",
+      "expected": {
+        "text": "Order ref [ID_1] for the wheelchair",
+        "redactions": 1,
+        "mapping": {
+          "[ID_1]": "448812"
+        }
+      }
+    },
+    {
+      "id": "R24",
+      "covers": "bare 8-digit run (not phone-shaped) becomes ID",
+      "input": "Insurance 55123498",
+      "expected": {
+        "text": "Insurance [ID_1]",
+        "redactions": 1,
+        "mapping": {
+          "[ID_1]": "55123498"
+        }
+      }
+    },
+    {
+      "id": "R25",
+      "covers": "https URL, trailing period kept",
+      "input": "Results at https://portal.example.com/r/123?id=9.",
+      "expected": {
+        "text": "Results at [URL_1].",
+        "redactions": 1,
+        "mapping": {
+          "[URL_1]": "https://portal.example.com/r/123?id=9"
+        }
+      }
+    },
+    {
+      "id": "R26",
+      "covers": "www URL, trailing comma kept",
+      "input": "See www.example.org/care-guide, thanks",
+      "expected": {
+        "text": "See [URL_1], thanks",
+        "redactions": 1,
+        "mapping": {
+          "[URL_1]": "www.example.org/care-guide"
+        }
+      }
+    },
+    {
+      "id": "R27",
+      "covers": "URL containing a member name",
+      "input": "Video at https://example.com/maya/clip",
+      "expected": {
+        "text": "Video at [URL_1]",
+        "redactions": 1,
+        "mapping": {
+          "[URL_1]": "https://example.com/maya/clip"
+        }
+      }
+    },
+    {
+      "id": "R28",
+      "covers": "DOB numeric",
+      "input": "DOB 12/03/1948, allergic to penicillin",
+      "expected": {
+        "text": "DOB [DOB_1], allergic to penicillin",
+        "redactions": 1,
+        "mapping": {
+          "[DOB_1]": "12/03/1948"
+        }
+      }
+    },
+    {
+      "id": "R29",
+      "covers": "born on + written date, name too",
+      "input": "Joe was born on 3 March 1948",
+      "expected": {
+        "text": "[PERSON_1] was born on [DOB_1]",
+        "redactions": 2,
+        "mapping": {
+          "[PERSON_1]": "Joe",
+          "[DOB_1]": "3 March 1948"
+        }
+      }
+    },
+    {
+      "id": "R30",
+      "covers": "born in + year",
+      "input": "Dad born in 1950, served in the army",
+      "expected": {
+        "text": "Dad born in [DOB_1], served in the army",
+        "redactions": 1,
+        "mapping": {
+          "[DOB_1]": "1950"
+        }
+      }
+    },
+    {
+      "id": "R31",
+      "covers": "ISO date not after DOB/born stays",
+      "input": "Appointment 2026-12-03 at 10:30",
+      "expected": {
+        "text": "Appointment 2026-12-03 at 10:30",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "R32",
+      "covers": "dotted date stays",
+      "input": "Next visit 03.12.2026",
+      "expected": {
+        "text": "Next visit 03.12.2026",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "R33",
+      "covers": "private words",
+      "input": "Lives on Fatima Road near Ward 7",
+      "context": {
+        "recipientAlias": "Joe",
+        "memberNames": [
+          "Maya",
+          "Leo",
+          "Aunt Rosa"
+        ],
+        "privateWords": [
+          "Fatima Road",
+          "Ward 7"
+        ]
+      },
+      "expected": {
+        "text": "Lives on [PRIVATE_1] near [PRIVATE_2]",
+        "redactions": 2,
+        "mapping": {
+          "[PRIVATE_1]": "Fatima Road",
+          "[PRIVATE_2]": "Ward 7"
+        }
+      }
+    },
+    {
+      "id": "R34",
+      "covers": "repeated name reuses token",
+      "input": "Leo called. Then Leo came round",
+      "expected": {
+        "text": "[PERSON_3] called. Then [PERSON_3] came round",
+        "redactions": 2,
+        "mapping": {
+          "[PERSON_3]": "Leo"
+        }
+      }
+    },
+    {
+      "id": "R35",
+      "covers": "repeated and distinct phones",
+      "input": "Call 0300-1234567 or 0321-7654321, else 0300-1234567",
+      "expected": {
+        "text": "Call [PHONE_1] or [PHONE_2], else [PHONE_1]",
+        "redactions": 3,
+        "mapping": {
+          "[PHONE_1]": "0300-1234567",
+          "[PHONE_2]": "0321-7654321"
+        }
+      }
+    },
+    {
+      "id": "R36",
+      "covers": "name + email + phone in one note",
+      "input": "Maya: maya@example.com, 0333 1112223",
+      "expected": {
+        "text": "[PERSON_2]: [EMAIL_1], [PHONE_1]",
+        "redactions": 3,
+        "mapping": {
+          "[EMAIL_1]": "maya@example.com",
+          "[PERSON_2]": "Maya",
+          "[PHONE_1]": "0333 1112223"
+        }
+      }
+    },
+    {
+      "id": "R37",
+      "covers": "doses and ranges stay",
+      "input": "Dose 500 mg twice daily, 1-2 tablets if needed",
+      "expected": {
+        "text": "Dose 500 mg twice daily, 1-2 tablets if needed",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "R38",
+      "covers": "short numbers stay",
+      "input": "Bed 4, room 212, extension 4455",
+      "expected": {
+        "text": "Bed 4, room 212, extension 4455",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "R39",
+      "covers": "trimmed alias, duplicate member name",
+      "input": "dad and MAYA and leo",
+      "context": {
+        "recipientAlias": " Dad ",
+        "memberNames": [
+          "Maya",
+          "maya",
+          "Leo"
+        ],
+        "privateWords": []
+      },
+      "expected": {
+        "text": "[PERSON_1] and [PERSON_2] and [PERSON_3]",
+        "redactions": 3,
+        "mapping": {
+          "[PERSON_1]": "Dad",
+          "[PERSON_2]": "Maya",
+          "[PERSON_3]": "Leo"
+        }
+      }
+    },
+    {
+      "id": "R40",
+      "covers": "longer name applied first",
+      "input": "Aunt Rosa visited; Rosa slept",
+      "context": {
+        "recipientAlias": "Rosa",
+        "memberNames": [
+          "Aunt Rosa"
+        ],
+        "privateWords": []
+      },
+      "expected": {
+        "text": "[PERSON_2] visited; [PERSON_1] slept",
+        "redactions": 2,
+        "mapping": {
+          "[PERSON_2]": "Aunt Rosa",
+          "[PERSON_1]": "Rosa"
+        }
+      }
+    }
+  ],
+  "restore": [
+    {
+      "id": "RS01",
+      "input": "[PERSON_2] gave [PERSON_1] 2 tablets; call [PHONE_1]",
+      "mapping": {
+        "[PERSON_1]": "Joe",
+        "[PERSON_2]": "Maya",
+        "[PHONE_1]": "0300-1234567"
+      },
+      "expected": "Maya gave Joe 2 tablets; call 0300-1234567"
+    },
+    {
+      "id": "RS02",
+      "input": "[PERSON_9] said hi to [PERSON_1]",
+      "mapping": {
+        "[PERSON_1]": "Joe"
+      },
+      "expected": "[PERSON_9] said hi to Joe",
+      "note": "unknown tokens are left as-is"
+    },
+    {
+      "id": "RS03",
+      "input": "[person_1] and PERSON_1 are not tokens",
+      "mapping": {
+        "[PERSON_1]": "Joe"
+      },
+      "expected": "[person_1] and PERSON_1 are not tokens"
+    },
+    {
+      "id": "RS04",
+      "input": "Since last shift:\n- [PERSON_3] gave tablets\nTo do:\n- Email [EMAIL_1]",
+      "mapping": {
+        "[PERSON_3]": "Leo",
+        "[EMAIL_1]": "maya@example.com"
+      },
+      "expected": "Since last shift:\n- Leo gave tablets\nTo do:\n- Email maya@example.com"
+    }
+  ]
+}

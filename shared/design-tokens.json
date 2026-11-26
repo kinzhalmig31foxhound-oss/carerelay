@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "spec": "MASTER_GUIDE Section 9. Generated into web CSS variables and the Compose theme by scripts/gen-tokens.mjs. Contrast (text/bg >= 4.5:1, UI/icon >= 3:1) is checked by an automated test; adjustments are logged in docs/DECISIONS.md.",
+  "color": {
+    "light": {
+      "bg": "#FBF8F4",
+      "surface": "#FFFFFF",
+      "surface2": "#F3EEE7",
+      "line": "#E2DAD0",
+      "ink": "#1F2430",
+      "ink2": "#545B69",
+      "primary": "#2F6F62",
+      "onPrimary": "#FFFFFF",
+      "primarySoft": "#DDEDE8",
+      "cloud": "#2F5DA8",
+      "cloudSoft": "#E3EAF7",
+      "accent": "#B9621F",
+      "accentSoft": "#FBEBDC",
+      "danger": "#B3261E",
+      "dangerSoft": "#FCE8E6",
+      "neutralChip": "#ECE7E0",
+      "neutralChipText": "#545B69"
+    },
+    "dark": {
+      "bg": "#14171C",
+      "surface": "#1C2027",
+      "surface2": "#252A33",
+      "line": "#343A46",
+      "ink": "#ECEFF4",
+      "ink2": "#A9B1BE",
+      "primary": "#6CC0AD",
+      "onPrimary": "#0E1F1B",
+      "primarySoft": "#1E3A34",
+      "cloud": "#8FB0EC",
+      "cloudSoft": "#1F2C44",
+      "accent": "#F0A35E",
+      "accentSoft": "#3A2A1C",
+      "danger": "#F2B8B5",
+      "dangerSoft": "#3B1F1D",
+      "neutralChip": "#2B303A",
+      "neutralChipText": "#A9B1BE"
+    },
+    "use": {
+      "bg": "App background",
+      "surface": "Cards, sheets",
+      "surface2": "Composer, filter chips",
+      "line": "Dividers, borders",
+      "ink": "Primary text",
+      "ink2": "Secondary text",
+      "primary": "Primary buttons, links, \"On this device\" chip",
+      "onPrimary": "Text on primary",
+      "primarySoft": "On-device chip background",
+      "cloud": "\"Google Cloud\" chip text/icon",
+      "cloudSoft": "Cloud chip background",
+      "accent": "Follow-ups, attention",
+      "accentSoft": "Follow-up background",
+      "danger": "Red-flag banner text/border",
+      "dangerSoft": "Red-flag banner background",
+      "neutralChip": "\"No AI\" chip background",
+      "neutralChipText": "\"No AI\" chip text"
+    }
+  },
+  "kind": {
+    "med": { "icon": "pill", "light": "#2F6F62", "dark": "#6CC0AD", "colorRef": "primary" },
+    "symptom": { "icon": "thermometer", "light": "#B3261E", "dark": "#F2B8B5", "colorRef": "danger" },
+    "meal": { "icon": "bowl", "light": "#B9621F", "dark": "#F0A35E", "colorRef": "accent" },
+    "mood": { "icon": "smile", "light": "#7A5AA6", "dark": "#C3A8EE" },
+    "vitals": { "icon": "heart-pulse", "light": "#2F5DA8", "dark": "#8FB0EC", "colorRef": "cloud", "darkNote": "guide gives only light #2F5DA8 (= cloud); dark uses the cloud dark value #8FB0EC - pending contrast test." },
+    "activity": { "icon": "walk", "light": "#3D7A3A", "dark": "#8FCB8A" },
+    "note": { "icon": "pencil", "light": "#545B69", "dark": "#A9B1BE", "colorRef": "ink2" }
+  },
+  "kindIconNote": "Icon names are the guide's generic descriptions. Web maps them to lucide-react icons, Android to Material Symbols; each platform confirms the exact icon names in its library. Icons are always shown with a text label.",
+  "typography": {
+    "web": {
+      "fontFamily": "\"Atkinson Hyperlegible\", system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+      "fontPackage": "@fontsource/atkinson-hyperlegible (VERIFY on npm; else self-host the OFL files)",
+      "fontWeights": [400, 700],
+      "fontDisplay": "swap",
+      "baseFontSizePx": 16,
+      "roles": {
+        "display": { "use": "Display (onboarding)", "fontSize": "clamp(1.875rem, 1.4rem + 2vw, 2.5rem)", "lineHeight": 1.15, "fontWeight": 700 },
+        "title": { "use": "Title (screen)", "fontSize": "clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem)", "lineHeight": 1.25, "fontWeight": 700 },
+        "section": { "use": "Section", "fontSize": "1.125rem", "lineHeight": 1.35, "fontWeight": 700 },
+        "body": { "use": "Body", "fontSize": "1.0625rem", "lineHeight": 1.55, "fontWeight": 400 },
+        "small": { "use": "Small/meta", "fontSize": "0.875rem", "lineHeight": 1.4, "fontWeight": 500 },
+        "chip": { "use": "Chip", "fontSize": "0.8125rem", "lineHeight": 1, "fontWeight": 600 }
+      }
+    },
+    "android": {
+      "fontFamily": "default M3 typography (Roboto); do not bundle fonts",
+      "roles": {
+        "display": { "m3Role": "headlineLarge", "fontSizeSp": 32, "lineHeightSp": 40 },
+        "title": { "m3Role": "titleLarge", "fontSizeSp": 22, "lineHeightSp": 28 },
+        "section": { "m3Role": "titleMedium", "fontSizeSp": 16, "lineHeightSp": 24, "fontWeight": 600 },
+        "body": { "m3Role": "bodyLarge", "fontSizeSp": 16, "lineHeightSp": 24 },
+        "small": { "m3Role": "labelLarge", "fontSizeSp": 14, "lineHeightSp": 20 },
+        "chip": { "m3Role": "labelMedium", "fontSizeSp": 12, "lineHeightSp": 16, "fontWeight": 600 }
+      }
+    }
+  },
+  "spacing": {
+    "scale": [4, 8, 12, 16, 20, 24, 32, 40, 56],
+    "screenPadding": { "compact": 16, "medium": 24, "expanded": 32 },
+    "unit": "web px (CSS), Android dp"
+  },
+  "radius": {
+    "chip": 999,
+    "button": 12,
+    "input": 12,
+    "card": 16,
+    "sheet": 20
+  },
+  "radiusNote": "sheets/dialogs 20 (top corners only on mobile sheets)",
+  "elevation": {
+    "card": { "light": "flat with 1px line border", "dark": "no border, surface colour" },
+    "sheetShadow": "0 8px 32px rgba(20,23,28,.18)"
+  },
+  "touchTarget": { "webMinCssPx": 44, "androidMinDp": 48 },
+  "focusRing": { "width": "3px", "style": "solid", "colorRef": "primary", "offset": "2px", "selector": ":focus-visible" },
+  "motion": {
+    "reducedMotion": { "rule": "replace movement with opacity fades of at most 150 ms", "maxFadeMs": 150 },
+    "screenTransition": { "web": { "durationMs": 200, "fade": true, "translateYPx": 8, "easing": "cubic-bezier(.2,.8,.2,1)" }, "android": "Navigation Compose default M3 transitions (MotionScheme)" },
+    "newEntry": { "skeletonShimmerMs": 1200, "shimmerEasing": "linear", "shimmerLoop": true, "shimmerFromRef": "surface2", "shimmerToRef": "line", "contentCrossfadeMs": 180, "heightAnimateMs": 220, "heightEasing": "ease-out", "minHeightPx": 96 },
+    "sourceChip": { "initialLabel": "Organizing...", "pulse": "3-dot", "iconTextCrossfadeMs": 160, "backgroundTransitionMs": 200 },
+    "streamingText": { "reserveContainerHeight": true, "caretBlinkMs": 1000, "caretTiming": "steps", "autoScrollOnlyAtBottom": true, "jumpToLatestPill": true, "stopReplacesGenerate": true },
+    "redFlagBanner": { "slideDownMs": 240, "reducedMotion": "fade only", "autoDismiss": false, "acknowledgeEnabledAfterMs": 5000, "visibleCountdown": true },
+    "downloadProgress": { "determinate": true, "widthTransitionMs": 300, "screenReaderAnnouncePercents": [25, 50, 75, 100] },
+    "button": { "pressScale": 0.98, "pressMs": 90, "disabledOpacity": 0.4, "spinnerKeepsWidth": true }
+  },
+  "layout": {
+    "breakpointsPx": { "medium": 600, "expanded": 1024 },
+    "bottomTabBarHeightPx": 64,
+    "railWidthPx": 80,
+    "mediumContentMaxWidthPx": 720,
+    "timelinePaneMinPx": 360,
+    "timelinePaneMaxPx": 440,
+    "expandedContentMaxWidthPx": 1240,
+    "minViewportPx": 320
+  }
+}

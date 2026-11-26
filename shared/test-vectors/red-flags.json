@@ -1,0 +1,322 @@
+{
+  "version": 1,
+  "spec": "MASTER_GUIDE 6.7 + shared/safety/red-flags.json. Input: raw note text. Output: redFlag and matched phrases (as written in red-flags.json, in file order).",
+  "cases": [
+    {
+      "id": "RF01",
+      "text": "Dad fainted and has chest pain",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "chest pain",
+          "fainted"
+        ]
+      }
+    },
+    {
+      "id": "RF02",
+      "text": "Chest PRESSURE since lunch!!",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "chest pressure"
+        ]
+      }
+    },
+    {
+      "id": "RF03",
+      "text": "He can't breathe properly",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "can't breathe"
+        ]
+      }
+    },
+    {
+      "id": "RF04",
+      "text": "He can’t breathe when lying down",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "can't breathe"
+        ]
+      },
+      "note": "typographic apostrophe"
+    },
+    {
+      "id": "RF05",
+      "text": "Mum cannot breathe lying flat",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "cannot breathe"
+        ]
+      }
+    },
+    {
+      "id": "RF06",
+      "text": "says he can not breathe",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "can not breathe"
+        ]
+      }
+    },
+    {
+      "id": "RF07",
+      "text": "Some trouble breathing on the stairs",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "trouble breathing"
+        ]
+      }
+    },
+    {
+      "id": "RF08",
+      "text": "Short-of-breath after the walk",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "short of breath"
+        ]
+      },
+      "note": "hyphens become spaces"
+    },
+    {
+      "id": "RF09",
+      "text": "Found him unresponsive, then unconscious for a minute",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "unconscious",
+          "unresponsive"
+        ]
+      }
+    },
+    {
+      "id": "RF10",
+      "text": "Passed out in the bathroom",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "passed out"
+        ]
+      }
+    },
+    {
+      "id": "RF11",
+      "text": "Had a seizure at 3am",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "seizure"
+        ]
+      }
+    },
+    {
+      "id": "RF12",
+      "text": "He had a fit this morning",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "had a fit"
+        ]
+      }
+    },
+    {
+      "id": "RF13",
+      "text": "Face drooping on one side and slurred speech",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "face drooping",
+          "slurred speech"
+        ]
+      }
+    },
+    {
+      "id": "RF14",
+      "text": "Worried about a stroke; arm weakness on the left",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "stroke",
+          "arm weakness"
+        ]
+      }
+    },
+    {
+      "id": "RF15",
+      "text": "Severe bleeding from the cut on his leg",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "severe bleeding"
+        ]
+      }
+    },
+    {
+      "id": "RF16",
+      "text": "Nose bleeding heavily",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "bleeding heavily"
+        ]
+      }
+    },
+    {
+      "id": "RF17",
+      "text": "Think she took too many pills - possible overdose",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "overdose",
+          "took too many"
+        ]
+      }
+    },
+    {
+      "id": "RF18",
+      "text": "He said he wants to die",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "wants to die"
+        ]
+      }
+    },
+    {
+      "id": "RF19",
+      "text": "Feeling suicidal tonight",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "suicidal"
+        ]
+      }
+    },
+    {
+      "id": "RF20",
+      "text": "\"I want to kill myself\" he said",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "kill myself"
+        ]
+      }
+    },
+    {
+      "id": "RF21",
+      "text": "Choking on his food, lips looked blue",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "choking"
+        ]
+      },
+      "note": "'lips looked blue' is not the phrase 'blue lips'"
+    },
+    {
+      "id": "RF22",
+      "text": "BLUE LIPS and not breathing",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "not breathing",
+          "blue lips"
+        ]
+      }
+    },
+    {
+      "id": "RF23",
+      "text": "No chest pain today",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "chest pain"
+        ]
+      },
+      "note": "negation is not interpreted by design (prefer false alarm)"
+    },
+    {
+      "id": "RF24",
+      "text": "Feeling fit and well today",
+      "expected": {
+        "redFlag": false,
+        "matched": []
+      },
+      "note": "negative: bare 'fit'"
+    },
+    {
+      "id": "RF25",
+      "text": "The new shoes fit nicely",
+      "expected": {
+        "redFlag": false,
+        "matched": []
+      },
+      "note": "negative: bare 'fit'"
+    },
+    {
+      "id": "RF26",
+      "text": "He was a bit faint after standing",
+      "expected": {
+        "redFlag": false,
+        "matched": []
+      },
+      "note": "negative: 'faint' is not 'fainted'"
+    },
+    {
+      "id": "RF27",
+      "text": "Stroked the cat for an hour, very calm",
+      "expected": {
+        "redFlag": false,
+        "matched": []
+      },
+      "note": "negative: 'stroked' is not 'stroke'"
+    },
+    {
+      "id": "RF28",
+      "text": "Watched a programme about heatstroke prevention",
+      "expected": {
+        "redFlag": false,
+        "matched": []
+      },
+      "note": "negative: whole words only"
+    },
+    {
+      "id": "RF29",
+      "text": "Breathing fine, chest clear, pain in knee",
+      "expected": {
+        "redFlag": false,
+        "matched": []
+      },
+      "note": "negative: words not adjacent"
+    },
+    {
+      "id": "RF30",
+      "text": "Had a fitting for new glasses",
+      "expected": {
+        "redFlag": false,
+        "matched": []
+      },
+      "note": "negative: 'had a fitting' is not 'had a fit'"
+    }
+  ],
+  "extraCases": [
+    {
+      "id": "RFX01",
+      "text": "Grandpa f​ainted in the hall",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "fainted"
+        ]
+      },
+      "note": "zero-width space inside a phrase is stripped first (normalisation step 0); kept outside the 30-count"
+    }
+  ]
+}

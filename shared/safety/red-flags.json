@@ -1,0 +1,58 @@
+{
+  "version": 2,
+  "spec": "MASTER_GUIDE 6.7. No AI. Phrases are lowercase and are matched on normalized text.",
+  "normalization": [
+    "0. strip invisible format characters U+200B, U+200C, U+200D, U+2060, U+FEFF, U+00AD (same regex as redaction/rules.json preprocess.stripInvisible)",
+    "1. lowercase",
+    "2. map typographic apostrophes (U+2018, U+2019, U+0060, U+00B4) to U+0027",
+    "3. delete U+0027 (so can't -> cant)",
+    "4. replace every character that is not a letter or digit (\\p{L}, \\p{N}) with a space",
+    "5. collapse runs of whitespace to one space and trim"
+  ],
+  "matching": "Normalize the text and every phrase with the same steps. A phrase matches when ' ' + normalizedText + ' ' contains ' ' + normalizedPhrase + ' ' (whole words only). 'matched' lists matching phrases in the order of this file. Negation is not interpreted ('no chest pain' still matches): the safety net prefers false alarms to misses, and logging is never blocked.",
+  "phrases": [
+    "chest pain",
+    "chest pressure",
+    "can't breathe",
+    "cannot breathe",
+    "can not breathe",
+    "trouble breathing",
+    "short of breath",
+    "not breathing",
+    "unconscious",
+    "unresponsive",
+    "fainted",
+    "passed out",
+    "seizure",
+    "had a fit",
+    "stroke",
+    "face drooping",
+    "slurred speech",
+    "arm weakness",
+    "severe bleeding",
+    "bleeding heavily",
+    "overdose",
+    "took too many",
+    "suicidal",
+    "wants to die",
+    "kill myself",
+    "choking",
+    "blue lips"
+  ],
+  "phraseNotes": {
+    "had a fit": "the guide lists 'fit (only as \"had a fit\")'; bare 'fit' never matches."
+  },
+  "trigger": "redFlag = any phrase matches OR the validated model output has mentionsUrgentSymptom === true.",
+  "banner": {
+    "text": "This may be an emergency. If someone is in danger, call your local emergency number now (Pakistan 1122 / 115, US 911, UK 999).",
+    "button": "I understand",
+    "buttonEnabledAfterSeconds": 5
+  },
+  "negationPolicy": "Accepted by the Manager (26 Nov 2026): negation and figurative use are not interpreted, so \"No chest pain today\" and \"had a fit of giggles\" raise the banner. The safety net errs on the side of caution; the banner never blocks logging.",
+  "stripInvisible": {
+    "regex": "[\\u200B-\\u200D\\u2060\\uFEFF\\u00AD]",
+    "flags": "gu",
+    "replacement": "",
+    "note": "step 0, before punctuation handling (Manager decision, shared VERSION 2)"
+  }
+}

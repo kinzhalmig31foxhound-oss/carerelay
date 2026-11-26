@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "spec": "MASTER_GUIDE 5.2 F5. All people and data are fictional. Written client-side into the demo circle (circles/{cid}.demo = true) in batches of <= 20 docs. Each entry: occurredAt = now - minutesAgo minutes (all within the last 3 days, so the rules window now-8d..now+5min always holds); createdAt = serverTimestamp(); authorUid = the signed-in demo user; source = \"seed\"; modelVersion = \"\"; edited = false; no rawNote.",
+  "circle": {
+    "name": "Demo -- Grandpa Joe (fictional)",
+    "recipientAlias": "Grandpa Joe",
+    "demo": true,
+    "schemaVersion": 1
+  },
+  "members": ["Maya", "Leo", "Aunt Rosa"],
+  "banner": "Demo data is fictional.",
+  "entries": [
+    {
+      "minutesAgo": 4140,
+      "authorName": "Leo",
+      "items": [
+        { "kind": "med", "text": "Blood-pressure tablets", "value": "2" },
+        { "kind": "meal", "text": "Porridge and tea", "value": "" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 4020,
+      "authorName": "Leo",
+      "items": [
+        { "kind": "vitals", "text": "Blood pressure", "value": "138/86" },
+        { "kind": "symptom", "text": "Bit dizzy after tablets", "value": "" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 3840,
+      "authorName": "Leo",
+      "items": [
+        { "kind": "activity", "text": "Short walk to the corner shop", "value": "15 min" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 3660,
+      "authorName": "Aunt Rosa",
+      "items": [
+        { "kind": "meal", "text": "Ate half his lunch", "value": "half" },
+        { "kind": "activity", "text": "Nap", "value": "2-3pm" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 3480,
+      "authorName": "Maya",
+      "items": [
+        { "kind": "mood", "text": "Cheerful, enjoyed video call with grandchildren", "value": "" },
+        { "kind": "med", "text": "Metformin", "value": "500 mg" }
+      ],
+      "followUps": ["Refill metformin by Friday"],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 3300,
+      "authorName": "Maya",
+      "items": [
+        { "kind": "symptom", "text": "Woke once in the night, said knee aches", "value": "" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 2700,
+      "authorName": "Leo",
+      "items": [
+        { "kind": "med", "text": "Blood-pressure tablets", "value": "2" },
+        { "kind": "vitals", "text": "Blood sugar before breakfast", "value": "7.2 mmol/L" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 2580,
+      "authorName": "Leo",
+      "items": [
+        { "kind": "symptom", "text": "Dizzy and fainted briefly after standing up", "value": "" },
+        { "kind": "note", "text": "Came round quickly, sat with him for 30 minutes", "value": "" }
+      ],
+      "followUps": ["Tell the GP about the faint"],
+      "redFlag": true,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 2400,
+      "authorName": "Aunt Rosa",
+      "items": [
+        { "kind": "meal", "text": "Soup and bread", "value": "full bowl" },
+        { "kind": "activity", "text": "Watched cricket in the garden", "value": "" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 2160,
+      "authorName": "Aunt Rosa",
+      "items": [
+        { "kind": "vitals", "text": "Blood pressure", "value": "132/84" },
+        { "kind": "mood", "text": "A bit low, missed his walk", "value": "" }
+      ],
+      "followUps": ["Book GP appointment for next week"],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 1980,
+      "authorName": "Maya",
+      "items": [
+        { "kind": "med", "text": "Metformin", "value": "500 mg" },
+        { "kind": "meal", "text": "Rice and lentils, small portion", "value": "" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 1260,
+      "authorName": "Leo",
+      "items": [
+        { "kind": "med", "text": "Blood-pressure tablets", "value": "2" },
+        { "kind": "symptom", "text": "No dizziness today", "value": "" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 1140,
+      "authorName": "Leo",
+      "items": [
+        { "kind": "meal", "text": "Eggs and toast", "value": "" },
+        { "kind": "activity", "text": "Physio exercises", "value": "10 min" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 960,
+      "authorName": "Aunt Rosa",
+      "items": [
+        { "kind": "note", "text": "Pharmacy says metformin refill ready tomorrow", "value": "" }
+      ],
+      "followUps": ["Collect metformin from pharmacy"],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 780,
+      "authorName": "Aunt Rosa",
+      "items": [
+        { "kind": "mood", "text": "Calm, chatted about old photos", "value": "" },
+        { "kind": "meal", "text": "Drank water", "value": "3 glasses" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 600,
+      "authorName": "Maya",
+      "items": [
+        { "kind": "med", "text": "Metformin", "value": "500 mg" },
+        { "kind": "vitals", "text": "Blood sugar after dinner", "value": "8.1 mmol/L" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 240,
+      "authorName": "Leo",
+      "items": [
+        { "kind": "med", "text": "Blood-pressure tablets", "value": "2" },
+        { "kind": "symptom", "text": "Slight dizziness after tablets", "value": "" }
+      ],
+      "followUps": ["Ask the pharmacist about timing of the tablets"],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    },
+    {
+      "minutesAgo": 45,
+      "authorName": "Maya",
+      "items": [
+        { "kind": "meal", "text": "Lunch: chicken curry", "value": "half plate" },
+        { "kind": "activity", "text": "Walk in the park with Leo", "value": "20 min" }
+      ],
+      "followUps": [],
+      "redFlag": false,
+      "source": "seed",
+      "modelVersion": "",
+      "edited": false
+    }
+  ]
+}

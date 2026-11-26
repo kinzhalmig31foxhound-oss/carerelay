@@ -1,0 +1,118 @@
+{
+  "version": 2,
+  "spec": "MASTER_GUIDE 6.6. Deterministic; identical on all platforms. Regexes use only features shared by JavaScript (with the 'u' flag) and Java/Kotlin: fixed-length lookbehind, \\p{L}/\\p{N}, capture groups.",
+  "preprocess": {
+    "stripInvisible": {
+      "regex": "[\\u200B-\\u200D\\u2060\\uFEFF\\u00AD]",
+      "flags": "gu",
+      "replacement": "",
+      "chars": "U+200B ZERO WIDTH SPACE, U+200C ZWNJ, U+200D ZWJ, U+2060 WORD JOINER, U+FEFF ZERO WIDTH NO-BREAK SPACE/BOM, U+00AD SOFT HYPHEN",
+      "appliesTo": "the input text AND every configured name / private word, before any matching (names and patterns). The redacted output text is the stripped text; mapping originals are taken from the stripped text.",
+      "decision": "Manager decision 26 Nov 2026 (shared VERSION 2)."
+    }
+  },
+  "tokenFormat": "[{TYPE}_{n}]",
+  "tokenRegex": "\\[(PERSON|PRIVATE|EMAIL|PHONE|ID|URL|DOB)_(\\d+)\\]",
+  "counting": "redactions = number of occurrences replaced (all types). The same original value (names: same configured name; patterns: identical matched string) always maps to the same token within one request.",
+  "numbering": {
+    "PERSON": "fixed by role: recipient alias = PERSON_1; member display names = PERSON_2..n numbered consecutively over the unique (case-insensitive, trimmed), non-blank names in the order given. A member name equal to an earlier name (including the alias) reuses that earlier token and does not consume a number.",
+    "PRIVATE": "the user's Private words list: PRIVATE_1..n numbered consecutively over unique non-blank words in list order (same rule). A private word equal to a PERSON name keeps the PERSON token.",
+    "patterns": "per TYPE counter starting at 1, assigned to each new distinct value in pipeline order (rule order below, then left to right). Counters are shared by all rules of the same TYPE."
+  },
+  "pipeline": [
+    "EMAIL",
+    "URL",
+    "NAMES",
+    "DOB",
+    "ID_CNIC",
+    "ID_KEYWORD",
+    "PHONE",
+    "ID_DIGITS"
+  ],
+  "pipelineNote": "preprocess.stripInvisible runs first. EMAIL and URL run before NAMES so a name inside an address (maya.k@example.com) is captured whole by the address token.",
+  "names": {
+    "type": "PERSON | PRIVATE",
+    "matching": "case-insensitive, whole-word: the name must not be preceded or followed by a letter, digit or underscore. Inner whitespace of a multi-word name matches one or more whitespace characters. Names are trimmed; empty names are ignored. Longer names are applied first (ties: list order) so 'Aunt Rosa' wins over 'Rosa'.",
+    "regexTemplate": "(?<![\\p{L}\\p{N}_]){NAME}(?![\\p{L}\\p{N}_])",
+    "flags": "giu",
+    "nameEscaping": "escape regex metacharacters in NAME, then replace each run of whitespace with \\s+",
+    "mappingOriginal": "the configured name string (trimmed), not the matched casing"
+  },
+  "patterns": [
+    {
+      "id": "EMAIL",
+      "type": "EMAIL",
+      "regex": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+      "flags": "gu",
+      "group": 0
+    },
+    {
+      "id": "URL",
+      "type": "URL",
+      "regex": "(?:https?://|www\\.)[^\\s<>\"]*[^\\s<>\".,;:!?)\\]]",
+      "flags": "giu",
+      "group": 0
+    },
+    {
+      "id": "DOB",
+      "type": "DOB",
+      "regex": "\\b(?:DOB|D\\.O\\.B\\.?|born(?:\\s+(?:on|in))?)\\s*[:-]?\\s*(\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}\\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?,?\\s+\\d{4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?\\s+\\d{1,2},?\\s+\\d{4}|\\d{4})(?!\\d)",
+      "flags": "giu",
+      "group": 1,
+      "note": "only the date (group 1) is replaced; the keyword DOB/born stays."
+    },
+    {
+      "id": "ID_CNIC",
+      "type": "ID",
+      "regex": "(?<![\\d-])\\d{5}-\\d{7}-\\d(?![\\d-])",
+      "flags": "gu",
+      "group": 0
+    },
+    {
+      "id": "ID_KEYWORD",
+      "type": "ID",
+      "regex": "\\b(?:MRN|MR\\s?No\\.?|Patient\\s?ID|Hospital\\s?(?:No\\.?|Number))\\s*[:#.]?\\s*([A-Z]{0,3}-?\\d[\\dA-Z-]{2,19})",
+      "flags": "giu",
+      "group": 1,
+      "note": "only the identifier (group 1) is replaced; the keyword stays."
+    },
+    {
+      "id": "PHONE",
+      "type": "PHONE",
+      "regex": "(?<![\\w+])(?:\\+|\\()?\\d[\\d ().-]{5,}\\d(?!\\w)",
+      "flags": "gu",
+      "group": 0,
+      "accept": {
+        "minDigits": 7,
+        "maxDigits": 15,
+        "requireOneOf": [
+          "starts with '+'",
+          "starts with '('",
+          "contains a space, '-', '.', '(' or ')'",
+          "first digit is 0"
+        ],
+        "rejectIfWholeMatch": [
+          "^\\d{4}-\\d{1,2}-\\d{1,2}$",
+          "^\\d{1,2}[.-]\\d{1,2}[.-]\\d{2,4}$"
+        ]
+      },
+      "note": "A match that fails 'accept' is left unchanged (scanning continues after it). Bare digit runs without separators, '+', '(' or a leading 0 fall through to ID_DIGITS."
+    },
+    {
+      "id": "ID_DIGITS",
+      "type": "ID",
+      "regex": "(?<!\\d)\\d{6,}(?!\\d)",
+      "flags": "gu",
+      "group": 0
+    }
+  ],
+  "neverRedact": "times (9:30, 9.30), doses and short numbers (2 tablets, 500 mg), blood pressure (120/80, 130/85), plain years and dates not after DOB/born, ISO dates (2026-12-03) and dotted/dashed short dates (03.12.2026).",
+  "restore": "replace every token present in the request mapping with its original; unknown tokens are left as-is. The mapping lives in memory only for the request.",
+  "delimiterGuard": {
+    "regex": "<\\s*/?\\s*(?:note|log)\\s*>",
+    "flags": "giu",
+    "replacement": "",
+    "appliesTo": "noteText inserted into the structure user template and log lines inserted between <log> and </log>; applied after redaction, before templating.",
+    "status": "CareRelay interpretation of 'delimited data tags' (14.1); not spelled out in 6.4. Pending Manager approval."
+  }
+}

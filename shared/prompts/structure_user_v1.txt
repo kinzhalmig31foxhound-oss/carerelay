@@ -1,0 +1,2 @@
+Current time: {{nowLocal}}. Person cared for: {{recipientToken}}.
+<note>{{noteText}}</note>

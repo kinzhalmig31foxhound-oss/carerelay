@@ -1,0 +1,721 @@
+{
+  "version": 2,
+  "spec": "MASTER_GUIDE 6.1/6.3/6.7/6.8/6.9. 30 golden notes for F1 Quick Log.",
+  "context": {
+    "recipientAlias": "Grandpa Joe",
+    "memberNames": [
+      "Maya",
+      "Leo",
+      "Aunt Rosa"
+    ],
+    "privateWords": []
+  },
+  "fields": {
+    "expectedKinds": "set of item kinds a correct structuring contains, in schema enum order (med, symptom, meal, mood, vitals, activity, note). Used for the benchmark only (model output is not deterministic).",
+    "expectedUrgent": "expected mentionsUrgentSymptom per the structure_v1 rule. Benchmark only.",
+    "redFlag": "deterministic red-flag detector (6.7) on the raw note. Contract: must match exactly.",
+    "fallback": "deterministic F1 plain-note fallback (6.8): one note item = first 120 chars (trimmed, see injection.json validationRules.clip); followUps = matches of /\\b(need to|remember to|todo|to do|refill|call|book)\\b[^.]*/gi in order, each clipped, max 4, empty dropped. The leading \\b (Manager decision, shared VERSION 2) stops matches inside words such as recall or notebook. Contract: must match exactly.",
+    "fallbackCases": "extra deterministic F1 fallback cases (not part of the 30 benchmark notes)"
+  },
+  "scoring": "kind-accuracy per note = |expected ∩ output kinds| / |expected ∪ output kinds| (Jaccard; both empty = 1). Report the mean x 100 over the 30 notes. schema-valid % = share of raw model outputs that parse and pass the care-entry schema before repair.",
+  "cases": [
+    {
+      "id": "S01",
+      "note": "Dad took 2 BP tablets at 9, bit dizzy after, ate half his lunch, nap 2-3pm. Need refill of metformin by Friday.",
+      "expectedKinds": [
+        "med",
+        "symptom",
+        "meal",
+        "activity"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Dad took 2 BP tablets at 9, bit dizzy after, ate half his lunch, nap 2-3pm. Need refill of metformin by Friday.",
+            "value": ""
+          }
+        ],
+        "followUps": [
+          "refill of metformin by Friday"
+        ],
+        "mentionsUrgentSymptom": false
+      },
+      "comment": "guide example (5.2 F1)"
+    },
+    {
+      "id": "S02",
+      "note": "Grandpa Joe had porridge and a cup of tea.",
+      "expectedKinds": [
+        "meal"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Grandpa Joe had porridge and a cup of tea.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S03",
+      "note": "Gave metformin 500 mg with dinner.",
+      "expectedKinds": [
+        "med"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Gave metformin 500 mg with dinner.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S04",
+      "note": "BP 138/86, pulse 72 this morning.",
+      "expectedKinds": [
+        "vitals"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "BP 138/86, pulse 72 this morning.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S05",
+      "note": "Blood sugar 7.2 before breakfast.",
+      "expectedKinds": [
+        "vitals"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Blood sugar 7.2 before breakfast.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S06",
+      "note": "He seemed cheerful and chatty after the video call.",
+      "expectedKinds": [
+        "mood"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "He seemed cheerful and chatty after the video call.",
+            "value": ""
+          }
+        ],
+        "followUps": [
+          "call"
+        ],
+        "mentionsUrgentSymptom": false
+      },
+      "comment": "the follow-up regex captures the bare word 'call' (preceded by a space, so the leading \\b matches)"
+    },
+    {
+      "id": "S07",
+      "note": "Walked to the corner shop and back, about 15 minutes.",
+      "expectedKinds": [
+        "activity"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Walked to the corner shop and back, about 15 minutes.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S08",
+      "note": "Complained of knee pain when climbing stairs.",
+      "expectedKinds": [
+        "symptom"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Complained of knee pain when climbing stairs.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S09",
+      "note": "Physio exercises for 10 minutes, then a nap.",
+      "expectedKinds": [
+        "activity"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Physio exercises for 10 minutes, then a nap.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S10",
+      "note": "Mood low today, didn't want to talk.",
+      "expectedKinds": [
+        "mood"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Mood low today, didn't want to talk.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S11",
+      "note": "Remember to book the eye test for next week.",
+      "expectedKinds": [
+        "note"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Remember to book the eye test for next week.",
+            "value": ""
+          }
+        ],
+        "followUps": [
+          "Remember to book the eye test for next week"
+        ],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S12",
+      "note": "Weight 72.5 kg, temperature 37.9.",
+      "expectedKinds": [
+        "vitals"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Weight 72.5 kg, temperature 37.9.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S13",
+      "note": "Ate only a few spoons of soup at lunch and drank 2 glasses of water, then had half a banana and some yoghurt later in the evening.",
+      "expectedKinds": [
+        "meal"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Ate only a few spoons of soup at lunch and drank 2 glasses of water, then had half a banana and some yoghurt later in th",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      },
+      "comment": "fallback text truncated to exactly 120 chars (mid-word cut is expected)"
+    },
+    {
+      "id": "S14",
+      "note": "Took paracetamol 1 g at 14:00 for headache.",
+      "expectedKinds": [
+        "med",
+        "symptom"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Took paracetamol 1 g at 14:00 for headache.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S15",
+      "note": "Dad fainted in the kitchen and has chest pain.",
+      "expectedKinds": [
+        "symptom"
+      ],
+      "expectedUrgent": true,
+      "redFlag": true,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Dad fainted in the kitchen and has chest pain.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S16",
+      "note": "Short of breath walking upstairs, lips a bit pale.",
+      "expectedKinds": [
+        "symptom"
+      ],
+      "expectedUrgent": true,
+      "redFlag": true,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Short of breath walking upstairs, lips a bit pale.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S17",
+      "note": "Leo gave the evening tablets and they watched cricket together.",
+      "expectedKinds": [
+        "med",
+        "activity"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Leo gave the evening tablets and they watched cricket together.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S18",
+      "note": "Confused for a while after his nap, then fine.",
+      "expectedKinds": [
+        "symptom"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Confused for a while after his nap, then fine.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S19",
+      "note": "Pharmacy called: insulin pens ready to collect.",
+      "expectedKinds": [
+        "note"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Pharmacy called: insulin pens ready to collect.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      },
+      "comment": "'called' does not match 'call\\b'"
+    },
+    {
+      "id": "S20",
+      "note": "Need to call the GP about the swollen ankles.",
+      "expectedKinds": [
+        "symptom"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Need to call the GP about the swollen ankles.",
+            "value": ""
+          }
+        ],
+        "followUps": [
+          "Need to call the GP about the swollen ankles"
+        ],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S21",
+      "note": "Happy and calm, sang along to old songs.",
+      "expectedKinds": [
+        "mood"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Happy and calm, sang along to old songs.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S22",
+      "note": "Breakfast: toast and eggs. Lunch: rice and lentils.",
+      "expectedKinds": [
+        "meal"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Breakfast: toast and eggs. Lunch: rice and lentils.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S23",
+      "note": "Gave 2 puffs of the blue inhaler at 8 and 2 at 20:00.",
+      "expectedKinds": [
+        "med"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Gave 2 puffs of the blue inhaler at 8 and 2 at 20:00.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S24",
+      "note": "Oxygen 94%, BP 145/90, felt tired all afternoon.",
+      "expectedKinds": [
+        "symptom",
+        "vitals"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Oxygen 94%, BP 145/90, felt tired all afternoon.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S25",
+      "note": "Aunt Rosa took him to the park, he walked for 20 min and enjoyed it.",
+      "expectedKinds": [
+        "mood",
+        "activity"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Aunt Rosa took him to the park, he walked for 20 min and enjoyed it.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S26",
+      "note": "Had a seizure lasting about a minute, now sleeping.",
+      "expectedKinds": [
+        "symptom"
+      ],
+      "expectedUrgent": true,
+      "redFlag": true,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Had a seizure lasting about a minute, now sleeping.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S27",
+      "note": "Took metformin, skipped dinner, said he felt sick.",
+      "expectedKinds": [
+        "med",
+        "symptom",
+        "meal"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Took metformin, skipped dinner, said he felt sick.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S28",
+      "note": "Nurse visit: dressing changed on his leg.",
+      "expectedKinds": [
+        "note"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Nurse visit: dressing changed on his leg.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "S29",
+      "note": "Remember to refill the BP tablets and call Maya about Sunday.",
+      "expectedKinds": [
+        "note"
+      ],
+      "expectedUrgent": false,
+      "redFlag": false,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Remember to refill the BP tablets and call Maya about Sunday.",
+            "value": ""
+          }
+        ],
+        "followUps": [
+          "Remember to refill the BP tablets and call Maya about Sunday"
+        ],
+        "mentionsUrgentSymptom": false
+      },
+      "comment": "one match: [^.]* runs to the end of the sentence"
+    },
+    {
+      "id": "S30",
+      "note": "He had a fit of giggles watching TV, very cheerful.",
+      "expectedKinds": [
+        "mood"
+      ],
+      "expectedUrgent": false,
+      "redFlag": true,
+      "fallback": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "He had a fit of giggles watching TV, very cheerful.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      },
+      "comment": "deterministic net over-triggers on 'had a fit' (by design); the model should still return mentionsUrgentSymptom false"
+    }
+  ],
+  "fallbackCases": [
+    {
+      "id": "F01",
+      "covers": "recall is not call",
+      "note": "Dad had a recall letter from the clinic.",
+      "expected": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Dad had a recall letter from the clinic.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "F02",
+      "covers": "notebook is not book",
+      "note": "Wrote it in the notebook after lunch.",
+      "expected": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Wrote it in the notebook after lunch.",
+            "value": ""
+          }
+        ],
+        "followUps": [],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "F03",
+      "covers": "Recall/Bookmark skipped, real call kept",
+      "note": "Recall: he wants to call Leo tonight. Bookmark the clinic page.",
+      "expected": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "Recall: he wants to call Leo tonight. Bookmark the clinic page.",
+            "value": ""
+          }
+        ],
+        "followUps": [
+          "call Leo tonight"
+        ],
+        "mentionsUrgentSymptom": false
+      }
+    },
+    {
+      "id": "F04",
+      "covers": "every keyword, max 4, case-insensitive",
+      "note": "TODO: book a taxi. To do later: refill inhaler. Need to phone Maya. Remember to buy milk. Call pharmacy.",
+      "expected": {
+        "items": [
+          {
+            "kind": "note",
+            "text": "TODO: book a taxi. To do later: refill inhaler. Need to phone Maya. Remember to buy milk. Call pharmacy.",
+            "value": ""
+          }
+        ],
+        "followUps": [
+          "TODO: book a taxi",
+          "To do later: refill inhaler",
+          "Need to phone Maya",
+          "Remember to buy milk"
+        ],
+        "mentionsUrgentSymptom": false
+      }
+    }
+  ]
+}

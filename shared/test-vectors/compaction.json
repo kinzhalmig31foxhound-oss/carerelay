@@ -1,0 +1,598 @@
+{
+  "version": 1,
+  "spec": "MASTER_GUIDE 6.5. compact(entries, options) -> { lines, text, estimatedTokens, droppedLines }.",
+  "rules": {
+    "order": "oldest first by occurredAt; equal times keep input order (stable sort).",
+    "time": "{ddd HH:mm}: English 3-letter weekday (Sun..Sat) and 24-hour HH:mm in options.timeZone (IANA).",
+    "itemLine": "{ddd HH:mm} {KIND}: {text}{ (value)}{ [by {authorName}]} - KIND = kind upper-cased; ' (value)' only if value is non-empty; ' [by name]' only if authorName is non-empty.",
+    "followUpLine": "{ddd HH:mm} TODO: {followUp} (after the entry's item lines; no author).",
+    "redFlagLine": "if entry.redFlag: {ddd HH:mm} URGENT-FLAG: {texts of the entry's symptom items joined by '; ', or of all items if it has no symptom item} (after the TODO lines).",
+    "whitespace": "text, value, followUps and authorName: runs of whitespace collapse to one space, then trim.",
+    "window": "if options.sinceHours is set: keep entries with occurredAt >= options.now - sinceHours (inclusive). Used for the F9 on-device 48 h fallback.",
+    "budget": "estimatedTokens = ceil(text.length / 4) where text = lines joined with '\\n'. If options.budgetTokens is set and the estimate exceeds it, drop the oldest line repeatedly until it fits (keep newest lines). Budgets: on-device 3000, F9 cloud 20000.",
+    "redaction": "compaction runs on local names; the Redaction Shield is applied to the joined text afterwards when the cloud path is used (5.2 F3 step 2). C01 uses an already-tokenised author to reproduce the guide's example line verbatim."
+  },
+  "cases": [
+    {
+      "id": "C01",
+      "covers": "guide example lines (6.5)",
+      "entries": [
+        {
+          "occurredAt": "2026-11-23T09:10:00Z",
+          "authorName": "PERSON_2",
+          "items": [
+            {
+              "kind": "med",
+              "text": "blood-pressure tablets",
+              "value": "2"
+            }
+          ],
+          "followUps": [
+            "refill metformin by Friday"
+          ],
+          "redFlag": false
+        }
+      ],
+      "options": {
+        "timeZone": "UTC"
+      },
+      "expected": {
+        "lines": [
+          "Mon 09:10 MED: blood-pressure tablets (2) [by PERSON_2]",
+          "Mon 09:10 TODO: refill metformin by Friday"
+        ],
+        "text": "Mon 09:10 MED: blood-pressure tablets (2) [by PERSON_2]\nMon 09:10 TODO: refill metformin by Friday",
+        "estimatedTokens": 25,
+        "droppedLines": 0
+      }
+    },
+    {
+      "id": "C02",
+      "covers": "red-flag line, empty author",
+      "entries": [
+        {
+          "occurredAt": "2026-11-23T14:00:00Z",
+          "authorName": "",
+          "items": [
+            {
+              "kind": "symptom",
+              "text": "dizzy and fainted briefly",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": true
+        }
+      ],
+      "options": {
+        "timeZone": "UTC"
+      },
+      "expected": {
+        "lines": [
+          "Mon 14:00 SYMPTOM: dizzy and fainted briefly",
+          "Mon 14:00 URGENT-FLAG: dizzy and fainted briefly"
+        ],
+        "text": "Mon 14:00 SYMPTOM: dizzy and fainted briefly\nMon 14:00 URGENT-FLAG: dizzy and fainted briefly",
+        "estimatedTokens": 24,
+        "droppedLines": 0
+      }
+    },
+    {
+      "id": "C03",
+      "covers": "sort oldest first, stable ties",
+      "entries": [
+        {
+          "occurredAt": "2026-11-24T08:00:00Z",
+          "authorName": "Maya",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "porridge",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        },
+        {
+          "occurredAt": "2026-11-23T21:30:00Z",
+          "authorName": "Leo",
+          "items": [
+            {
+              "kind": "med",
+              "text": "metformin",
+              "value": "500 mg"
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        },
+        {
+          "occurredAt": "2026-11-24T08:00:00Z",
+          "authorName": "Leo",
+          "items": [
+            {
+              "kind": "vitals",
+              "text": "blood pressure",
+              "value": "130/85"
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        }
+      ],
+      "options": {
+        "timeZone": "UTC"
+      },
+      "expected": {
+        "lines": [
+          "Mon 21:30 MED: metformin (500 mg) [by Leo]",
+          "Tue 08:00 MEAL: porridge [by Maya]",
+          "Tue 08:00 VITALS: blood pressure (130/85) [by Leo]"
+        ],
+        "text": "Mon 21:30 MED: metformin (500 mg) [by Leo]\nTue 08:00 MEAL: porridge [by Maya]\nTue 08:00 VITALS: blood pressure (130/85) [by Leo]",
+        "estimatedTokens": 32,
+        "droppedLines": 0
+      }
+    },
+    {
+      "id": "C04",
+      "covers": "every kind, large budget (no drop)",
+      "entries": [
+        {
+          "occurredAt": "2026-11-25T12:00:00Z",
+          "authorName": "Aunt Rosa",
+          "items": [
+            {
+              "kind": "med",
+              "text": "paracetamol",
+              "value": "1 g"
+            },
+            {
+              "kind": "symptom",
+              "text": "headache",
+              "value": ""
+            },
+            {
+              "kind": "meal",
+              "text": "soup",
+              "value": ""
+            },
+            {
+              "kind": "mood",
+              "text": "cheerful",
+              "value": ""
+            },
+            {
+              "kind": "vitals",
+              "text": "temperature",
+              "value": "37.2"
+            },
+            {
+              "kind": "activity",
+              "text": "walk",
+              "value": "15 min"
+            },
+            {
+              "kind": "note",
+              "text": "nurse visited",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        }
+      ],
+      "options": {
+        "timeZone": "UTC",
+        "budgetTokens": 3000
+      },
+      "expected": {
+        "lines": [
+          "Wed 12:00 MED: paracetamol (1 g) [by Aunt Rosa]",
+          "Wed 12:00 SYMPTOM: headache [by Aunt Rosa]",
+          "Wed 12:00 MEAL: soup [by Aunt Rosa]",
+          "Wed 12:00 MOOD: cheerful [by Aunt Rosa]",
+          "Wed 12:00 VITALS: temperature (37.2) [by Aunt Rosa]",
+          "Wed 12:00 ACTIVITY: walk (15 min) [by Aunt Rosa]",
+          "Wed 12:00 NOTE: nurse visited [by Aunt Rosa]"
+        ],
+        "text": "Wed 12:00 MED: paracetamol (1 g) [by Aunt Rosa]\nWed 12:00 SYMPTOM: headache [by Aunt Rosa]\nWed 12:00 MEAL: soup [by Aunt Rosa]\nWed 12:00 MOOD: cheerful [by Aunt Rosa]\nWed 12:00 VITALS: temperature (37.2) [by Aunt Rosa]\nWed 12:00 ACTIVITY: walk (15 min) [by Aunt Rosa]\nWed 12:00 NOTE: nurse visited [by Aunt Rosa]",
+        "estimatedTokens": 78,
+        "droppedLines": 0
+      }
+    },
+    {
+      "id": "C05",
+      "covers": "whitespace collapsing",
+      "entries": [
+        {
+          "occurredAt": "2026-11-26T07:05:00Z",
+          "authorName": " Maya ",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "  ate   half\nlunch ",
+              "value": "  half  "
+            }
+          ],
+          "followUps": [
+            " call  GP "
+          ],
+          "redFlag": false
+        }
+      ],
+      "options": {
+        "timeZone": "UTC"
+      },
+      "expected": {
+        "lines": [
+          "Thu 07:05 MEAL: ate half lunch (half) [by Maya]",
+          "Thu 07:05 TODO: call GP"
+        ],
+        "text": "Thu 07:05 MEAL: ate half lunch (half) [by Maya]\nThu 07:05 TODO: call GP",
+        "estimatedTokens": 18,
+        "droppedLines": 0
+      }
+    },
+    {
+      "id": "C06",
+      "covers": "time zone Asia/Karachi crosses midnight",
+      "entries": [
+        {
+          "occurredAt": "2026-11-23T20:30:00Z",
+          "authorName": "Leo",
+          "items": [
+            {
+              "kind": "note",
+              "text": "slept badly",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        }
+      ],
+      "options": {
+        "timeZone": "Asia/Karachi"
+      },
+      "expected": {
+        "lines": [
+          "Tue 01:30 NOTE: slept badly [by Leo]"
+        ],
+        "text": "Tue 01:30 NOTE: slept badly [by Leo]",
+        "estimatedTokens": 9,
+        "droppedLines": 0
+      }
+    },
+    {
+      "id": "C07",
+      "covers": "red flag without symptom items, midnight, Sunday",
+      "entries": [
+        {
+          "occurredAt": "2026-11-22T00:05:00Z",
+          "authorName": "Maya",
+          "items": [
+            {
+              "kind": "note",
+              "text": "found on floor",
+              "value": ""
+            },
+            {
+              "kind": "activity",
+              "text": "helped to bed",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": true
+        }
+      ],
+      "options": {
+        "timeZone": "UTC"
+      },
+      "expected": {
+        "lines": [
+          "Sun 00:05 NOTE: found on floor [by Maya]",
+          "Sun 00:05 ACTIVITY: helped to bed [by Maya]",
+          "Sun 00:05 URGENT-FLAG: found on floor; helped to bed"
+        ],
+        "text": "Sun 00:05 NOTE: found on floor [by Maya]\nSun 00:05 ACTIVITY: helped to bed [by Maya]\nSun 00:05 URGENT-FLAG: found on floor; helped to bed",
+        "estimatedTokens": 35,
+        "droppedLines": 0
+      }
+    },
+    {
+      "id": "C08",
+      "covers": "red flag uses symptom items only; TODO before URGENT-FLAG",
+      "entries": [
+        {
+          "occurredAt": "2026-11-24T19:45:00Z",
+          "authorName": "Leo",
+          "items": [
+            {
+              "kind": "symptom",
+              "text": "chest pain",
+              "value": ""
+            },
+            {
+              "kind": "med",
+              "text": "aspirin",
+              "value": "1"
+            },
+            {
+              "kind": "symptom",
+              "text": "short of breath",
+              "value": ""
+            }
+          ],
+          "followUps": [
+            "call 1122 if it returns"
+          ],
+          "redFlag": true
+        }
+      ],
+      "options": {
+        "timeZone": "UTC"
+      },
+      "expected": {
+        "lines": [
+          "Tue 19:45 SYMPTOM: chest pain [by Leo]",
+          "Tue 19:45 MED: aspirin (1) [by Leo]",
+          "Tue 19:45 SYMPTOM: short of breath [by Leo]",
+          "Tue 19:45 TODO: call 1122 if it returns",
+          "Tue 19:45 URGENT-FLAG: chest pain; short of breath"
+        ],
+        "text": "Tue 19:45 SYMPTOM: chest pain [by Leo]\nTue 19:45 MED: aspirin (1) [by Leo]\nTue 19:45 SYMPTOM: short of breath [by Leo]\nTue 19:45 TODO: call 1122 if it returns\nTue 19:45 URGENT-FLAG: chest pain; short of breath",
+        "estimatedTokens": 53,
+        "droppedLines": 0
+      }
+    },
+    {
+      "id": "C09",
+      "covers": "48 h window, inclusive boundary",
+      "entries": [
+        {
+          "occurredAt": "2026-11-24T11:59:00Z",
+          "authorName": "Maya",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "too old",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        },
+        {
+          "occurredAt": "2026-11-24T12:00:00Z",
+          "authorName": "Maya",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "boundary",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        },
+        {
+          "occurredAt": "2026-11-26T09:00:00Z",
+          "authorName": "Leo",
+          "items": [
+            {
+              "kind": "mood",
+              "text": "calm",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        }
+      ],
+      "options": {
+        "timeZone": "UTC",
+        "now": "2026-11-26T12:00:00Z",
+        "sinceHours": 48
+      },
+      "expected": {
+        "lines": [
+          "Tue 12:00 MEAL: boundary [by Maya]",
+          "Thu 09:00 MOOD: calm [by Leo]"
+        ],
+        "text": "Tue 12:00 MEAL: boundary [by Maya]\nThu 09:00 MOOD: calm [by Leo]",
+        "estimatedTokens": 16,
+        "droppedLines": 0
+      }
+    },
+    {
+      "id": "C10",
+      "covers": "budget drops oldest lines (2 dropped)",
+      "entries": [
+        {
+          "occurredAt": "2026-11-23T08:00:00Z",
+          "authorName": "",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "toast",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        },
+        {
+          "occurredAt": "2026-11-23T12:00:00Z",
+          "authorName": "",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "soup",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        },
+        {
+          "occurredAt": "2026-11-23T18:00:00Z",
+          "authorName": "",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "rice",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        }
+      ],
+      "options": {
+        "timeZone": "UTC",
+        "budgetTokens": 10
+      },
+      "expected": {
+        "lines": [
+          "Mon 18:00 MEAL: rice"
+        ],
+        "text": "Mon 18:00 MEAL: rice",
+        "estimatedTokens": 5,
+        "droppedLines": 2
+      }
+    },
+    {
+      "id": "C11",
+      "covers": "budget exactly met after 1 drop",
+      "entries": [
+        {
+          "occurredAt": "2026-11-23T08:00:00Z",
+          "authorName": "",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "toast",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        },
+        {
+          "occurredAt": "2026-11-23T12:00:00Z",
+          "authorName": "",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "soup",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        },
+        {
+          "occurredAt": "2026-11-23T18:00:00Z",
+          "authorName": "",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "rice",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        }
+      ],
+      "options": {
+        "timeZone": "UTC",
+        "budgetTokens": 11
+      },
+      "expected": {
+        "lines": [
+          "Mon 12:00 MEAL: soup",
+          "Mon 18:00 MEAL: rice"
+        ],
+        "text": "Mon 12:00 MEAL: soup\nMon 18:00 MEAL: rice",
+        "estimatedTokens": 11,
+        "droppedLines": 1
+      }
+    },
+    {
+      "id": "C12",
+      "covers": "no entries",
+      "entries": [],
+      "options": {
+        "timeZone": "UTC"
+      },
+      "expected": {
+        "lines": [],
+        "text": "",
+        "estimatedTokens": 0,
+        "droppedLines": 0
+      }
+    },
+    {
+      "id": "C13",
+      "covers": "no budget given: all lines kept",
+      "entries": [
+        {
+          "occurredAt": "2026-11-23T08:00:00Z",
+          "authorName": "",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "toast",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        },
+        {
+          "occurredAt": "2026-11-23T12:00:00Z",
+          "authorName": "",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "soup",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        },
+        {
+          "occurredAt": "2026-11-23T18:00:00Z",
+          "authorName": "",
+          "items": [
+            {
+              "kind": "meal",
+              "text": "rice",
+              "value": ""
+            }
+          ],
+          "followUps": [],
+          "redFlag": false
+        }
+      ],
+      "options": {
+        "timeZone": "UTC"
+      },
+      "expected": {
+        "lines": [
+          "Mon 08:00 MEAL: toast",
+          "Mon 12:00 MEAL: soup",
+          "Mon 18:00 MEAL: rice"
+        ],
+        "text": "Mon 08:00 MEAL: toast\nMon 12:00 MEAL: soup\nMon 18:00 MEAL: rice",
+        "estimatedTokens": 16,
+        "droppedLines": 0
+      }
+    }
+  ]
+}
