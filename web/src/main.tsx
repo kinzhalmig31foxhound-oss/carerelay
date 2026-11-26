@@ -17,3 +17,14 @@ createRoot(rootElement).render(
     <App />
   </StrictMode>,
 );
+
+// Firebase is loaded after the first render, in its own chunk (11.3 performance budget).
+// initFirebase() runs App Check first; Remote Config then fetches with in-app defaults.
+void import('./firebase')
+  .then(({ initFirebase, loadRemoteConfig }) => {
+    initFirebase();
+    return loadRemoteConfig();
+  })
+  .catch((error: unknown) => {
+    if (import.meta.env.DEV) console.warn('[firebase] init failed', error);
+  });

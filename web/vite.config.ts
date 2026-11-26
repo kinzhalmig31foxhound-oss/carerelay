@@ -16,5 +16,7 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
     restoreMocks: true,
+    // Headroom over the 5 s findBy ceiling (src/test/setup.ts) when the full suite runs in parallel.
+    testTimeout: 15000,
   },
 });

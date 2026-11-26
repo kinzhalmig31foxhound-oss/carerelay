@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderRoute } from '../../test/renderRoute';
 import { setViewportWidth } from '../../test/viewport';
@@ -65,23 +65,35 @@ describe('AppShell (MASTER_GUIDE 9.5)', () => {
   });
 
   it('navigates via the tab bar and moves focus to the new screen heading', async () => {
+    // Deterministic under full-suite load: (1) the lazy Handoff chunk is loaded before the click,
+    // so route resolution never races a cold module transform against the findBy timeout;
+    // (2) focus and document.title are set in effects that run after the heading is in the DOM,
+    // so they are awaited instead of asserted in the same tick.
+    await import('../screens/Handoff');
     const user = userEvent.setup();
     setViewportWidth(375);
-    await renderRoute('/');
+    const { router } = await renderRoute('/');
     await screen.findByRole('heading', { level: 1, name: strings.screens.log.title });
 
     await user.click(within(mainNav()).getByRole('link', { name: strings.nav.handoff }));
 
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/handoff');
+    });
     const heading = await screen.findByRole('heading', {
       level: 1,
       name: strings.screens.handoff.title,
     });
-    expect(heading).toHaveFocus();
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
+    await waitFor(() => {
+      expect(document.title).toBe(`${strings.screens.handoff.title} · ${strings.appName}`);
+    });
     expect(within(mainNav()).getByRole('link', { name: strings.nav.handoff })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    expect(document.title).toBe(`${strings.screens.handoff.title} · ${strings.appName}`);
   });
 
   it('has a skip link to the main landmark', async () => {

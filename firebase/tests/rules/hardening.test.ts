@@ -102,6 +102,7 @@ const removeAndBan = (f: Firestore, who: string, o: { by?: string; banData?: obj
   const b = writeBatch(f);
   b.delete(doc(f, `circles/${C1}/members/${who}`));
   b.set(doc(f, `circles/${C1}/bans/${o.banId ?? who}`), { bannedBy: o.by ?? OWNER, createdAt: SV(), ...(o.banData ?? {}) });
+  b.update(doc(f, `circles/${C1}`), { invitesValidAfter: SV() }); // M7 retest: revoke old codes (retest.test.ts)
   return b.commit();
 };
 const tombstone = (f: Firestore, over: object = {}, cid = C1) =>
@@ -318,14 +319,17 @@ describe('RULES hardening (REVIEW-P1 M7, M8, L1-L5)', () => {
 
 // Multi-step flows with more than one actor, in the exact order of docs/CLIENT_WRITE_CONTRACT.md.
 describe('RULES flows (REVIEW-P1 M7, M8, access-call limits)', () => {
-  it('FLOW-01 M7: remove + ban, re-join denied, un-ban, re-join allowed', async () => {
+  it('FLOW-01 M7: remove + ban, re-join denied, un-ban, re-join needs a NEW code', async () => {
     const owner = db(env, OWNER);
     const erin = db(env, MEMBER2);
     await assertSucceeds(removeAndBan(owner, MEMBER2));
     await assertFails(getDocs(collection(erin, `circles/${C1}/entries`)));
     await assertFails(join(erin, MEMBER2));
     await assertSucceeds(deleteDoc(doc(owner, `circles/${C1}/bans/${MEMBER2}`)));
-    await assertSucceeds(join(erin, MEMBER2));
+    // the old code was revoked by the removal batch (invitesValidAfter), even after un-ban
+    await assertFails(join(erin, MEMBER2));
+    await assertSucceeds(newInvite(owner, 'NEWCDE2345'));
+    await assertSucceeds(join(erin, MEMBER2, { code: 'NEWCDE2345' }));
     await assertSucceeds(getDocs(collection(erin, `circles/${C1}/entries`)));
   });
 
@@ -454,7 +458,7 @@ describe('RULES flows (REVIEW-P1 M7, M8, access-call limits)', () => {
     await assertSucceeds(b.commit());
   });
 
-  it('FLOW-06 limits: owner removes + bans 3 members in one batch', async () => {
+  it('FLOW-06 limits: owner removes + bans 3 members in one batch (one revocation stamp)', async () => {
     await admin(env, (f) =>
       Promise.all(
         ['m3', 'm4'].map((m) =>
@@ -468,6 +472,7 @@ describe('RULES flows (REVIEW-P1 M7, M8, access-call limits)', () => {
       b.delete(doc(f, `circles/${C1}/members/${m}`));
       b.set(doc(f, `circles/${C1}/bans/${m}`), { bannedBy: OWNER, createdAt: SV() });
     }
+    b.update(doc(f, `circles/${C1}`), { invitesValidAfter: SV() });
     await assertSucceeds(b.commit());
   });
 });

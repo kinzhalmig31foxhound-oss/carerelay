@@ -137,7 +137,8 @@ const MATRIX: Record<string, CollectionSpec> = {
       allow: [],
       run: (f) => updateDoc(doc(f, `circles/${C1}/members/${MEMBER}`), { displayName: 'Bobby' }),
     },
-    // self leaves with a plain delete; the owner removes with delete + ban in one batch (M7)
+    // self leaves with a plain delete; the owner removes with delete + ban + invite revocation
+    // stamp in one batch (M7)
     delete: {
       allow: CIRCLE_MEMBERS,
       run: (f, uid) => {
@@ -145,6 +146,7 @@ const MATRIX: Record<string, CollectionSpec> = {
         const b = writeBatch(f);
         b.delete(doc(f, `circles/${C1}/members/${MEMBER}`));
         b.set(doc(f, `circles/${C1}/bans/${MEMBER}`), { bannedBy: uid, createdAt: serverTimestamp() });
+        b.update(doc(f, `circles/${C1}`), { invitesValidAfter: serverTimestamp() }); // M7: revoke codes
         return b.commit();
       },
     },

@@ -23,6 +23,24 @@ service cloud.firestore {
     function live(cid) { return !('deleted' in get(circlePath(cid)).data); }
     // Reads of circle children: live circle, or the owner of a tombstoned circle (cleanup needs list).
     function canRead(cid) { return isMember(cid) && (live(cid) || isOwner(cid)); }
+    function invitePath(code) { return /databases/$(db)/documents/invites/$(code); }
+
+    // CHANGE vs 8.3 (tightening, review M7 retest + N6 + N9): an invite is usable (join) and
+    // readable (get) only while ALL of these hold:
+    //   - not expired;
+    //   - its circle exists and is live (a missing circle doc errors = deny; tombstoned = false);
+    //   - its circle is not a demo circle (demo circles are single-user, guide 5.2 F5);
+    //   - it was created strictly after the circle's revocation stamp `invitesValidAfter`
+    //     (absent = no stamp yet). The owner stamps request.time in every remove+ban batch, so a
+    //     removed user who signs in again under a NEW uid cannot reuse any old code (RP-1b).
+    // One definition for both the join rule and invite get, so they can never disagree.
+    function inviteValid(inv) {
+      let c = get(circlePath(inv.circleId)).data;
+      return inv.expiresAt > request.time
+        && !('deleted' in c)
+        && c.demo == false
+        && (!('invitesValidAfter' in c) || inv.createdAt > c.invitesValidAfter);
+    }
 
     // CHANGE vs 8.3 (tightening): 8.2 says activeCircleId is "string <= 40 or absent".
     function userOk(d) {
@@ -106,11 +124,16 @@ service cloud.firestore {
     }
 
     match /invites/{code} {
-      allow get: if signedIn();
+      // CHANGE vs 8.3 (tightening, review N9): 8.3 let any signed-in user get any invite forever.
+      // Now an expired, revoked, demo-circle or deleted-circle invite is unreadable (its circleName
+      // and createdBy stay hidden). No TTL policy is used (billing status unverified; strict free rule).
+      allow get: if signedIn() && inviteValid(resource.data);
       allow list: if false;
       allow create: if isOwner(request.resource.data.circleId)
         // CHANGE vs 8.3 (tightening, review M8): no invites for a tombstoned circle.
         && live(request.resource.data.circleId)
+        // CHANGE vs 8.3 (tightening, review N6): no invites for a demo circle (single-user).
+        && get(circlePath(request.resource.data.circleId)).data.demo == false
         && onlyKeys(request.resource.data, ['circleId', 'circleName', 'createdBy', 'createdAt', 'expiresAt'], [])
         // CHANGE vs 8.3 (tightening, review L4 / single-batch join): circleName is the circle's name
         // at invite time, so the joiner can write the mirror in the same batch without reading the circle.
@@ -155,6 +178,12 @@ service cloud.firestore {
             && request.resource.data.deletedAt == request.time
             && request.resource.data.name == ''
             && request.resource.data.recipientAlias == '' )
+          ||
+          // CHANGE vs 8.3 (new, review M7 retest): revoke every invite code of the circle at once.
+          // Only server time is accepted, so the stamp can never be back-dated or set in the future.
+          // Required in the same batch as every remove+ban (see members delete); allowed alone any time.
+          ( request.resource.data.diff(resource.data).affectedKeys().hasOnly(['invitesValidAfter'])
+            && request.resource.data.invitesValidAfter == request.time )
         );
       // CHANGE vs 8.3 (tightening, review M8): 8.3 allowed the owner to hard-delete; that left
       // orphans and let anyone holding the id re-create the circle. Use the tombstone update.
@@ -182,10 +211,21 @@ service cloud.firestore {
       // CHANGE vs 8.3 (tightening, review L2): authorName is the author's member displayName.
       // Exception: demo seed entries (5.2 F5) carry fictional persona names, so source 'seed' is
       // only accepted in a demo circle, and only there is authorName free.
+      // CHANGE vs 8.3 (tightening, review N6): the seed exception is only for the circle's creator. Any
+      // other member must use their own displayName. Joins into demo circles are denied anyway
+      // (inviteValid), so a demo circle has no other members. The circle doc is passed in once
+      // (seedOk), so a seed entry still costs 3 access calls like a normal entry (contract section 11).
+      function seedOk(c) { return c.demo == true && c.createdBy == uid(); }
       function authorOk(d) {
         return d.source == 'seed'
-          ? get(circlePath(cid)).data.demo == true
+          ? seedOk(get(circlePath(cid)).data)
           : d.authorName == get(memberPath(cid)).data.displayName;
+      }
+      // CHANGE vs 8.3 (tightening, review M7 retest/N6/N9): join = invite for this circle that is
+      // still valid (inviteValid also requires the circle to be live and not demo).
+      function joinOk(code) {
+        let inv = get(invitePath(code)).data;
+        return inv.circleId == cid && inviteValid(inv);
       }
 
       match /members/{m} {
@@ -199,21 +239,24 @@ service cloud.firestore {
             ||
             ( request.resource.data.role == 'member'
               && onlyKeys(request.resource.data, ['role', 'displayName', 'joinedAt', 'inviteCode'], [])
-              && get(/databases/$(db)/documents/invites/$(request.resource.data.inviteCode)).data.circleId == cid
-              && get(/databases/$(db)/documents/invites/$(request.resource.data.inviteCode)).data.expiresAt > request.time
-              // CHANGE vs 8.3 (tightening, review M7/M8): not banned, circle live.
-              && !exists(/databases/$(db)/documents/circles/$(cid)/bans/$(uid()))
-              && live(cid) )
+              // CHANGE vs 8.3 (tightening, review M7/M8/N6/N9): valid, unrevoked invite for this
+              // live, non-demo circle (joinOk), and the uid is not banned.
+              && joinOk(request.resource.data.inviteCode)
+              && !exists(/databases/$(db)/documents/circles/$(cid)/bans/$(uid())) )
           ) && str(request.resource.data.displayName, 1, 40)
             && request.resource.data.joinedAt == request.time;
         allow update: if false;
         // CHANGE vs 8.3 (tightening, review M7): when the owner removes someone else from a live
-        // circle, the same batch must create circles/{cid}/bans/{m}. Leaving (self) is unchanged.
-        // !live() first: cleanup of a tombstoned circle needs no per-member ban lookup.
+        // circle, the same batch must create circles/{cid}/bans/{m} AND (M7 retest) stamp
+        // circles/{cid}.invitesValidAfter = request.time, which revokes every invite code made
+        // before it (the ban is per uid; a new anonymous uid is stopped by the revocation).
+        // Leaving (self) is unchanged. !live() first: tombstone cleanup needs no ban or stamp.
         allow delete: if signedIn() && (
             m == uid()
             || ( isOwner(cid)
-                 && ( !live(cid) || existsAfter(/databases/$(db)/documents/circles/$(cid)/bans/$(m)) ) )
+                 && ( !live(cid)
+                      || ( existsAfter(/databases/$(db)/documents/circles/$(cid)/bans/$(m))
+                           && getAfter(circlePath(cid)).data.invitesValidAfter == request.time ) ) )
           );
       }
 

@@ -119,6 +119,7 @@ const removeAndBan = (f: Firestore, who: string, cid = C1, by = OWNER) => {
   const b = writeBatch(f);
   b.delete(doc(f, `circles/${cid}/members/${who}`));
   b.set(doc(f, `circles/${cid}/bans/${who}`), { bannedBy: by, createdAt: SV() });
+  b.update(doc(f, `circles/${cid}`), { invitesValidAfter: SV() }); // M7 retest: revoke old codes
   return b.commit();
 };
 

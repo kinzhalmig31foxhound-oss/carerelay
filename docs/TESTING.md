@@ -43,7 +43,18 @@ They never touch a real Firebase project.
     - FLOW-01..09 (remove/ban/un-ban, the full delete order, delete resume, single-batch join, and batch
       access-call and expression limits)
     The client side of each flow is specified in `docs/CLIENT_WRITE_CONTRACT.md`.
-- **Pass criterion:** `Tests 552 passed (552)` and `Script exited successfully (code 0)`.
+    The remove batches in all three files now include the `invitesValidAfter` stamp (contract section 5).
+  - `tests/rules/retest.test.ts`: 61 cases plus 5 flows (66 tests) for the REVIEW-P1-RETEST fixes:
+    - REV-01..28 (M7 retest: invite revocation stamp `circles/{cid}.invitesValidAfter`; RP-1b = REV-17,
+      a removed user under a NEW uid with the old code is denied; strict `>` boundary REV-19/20; stamp is
+      server time only, never back-dated, deleted or combined with a rename)
+    - N9-01..13 (invite get: denied for tombstoned, missing, demo, expired and revoked circles/codes)
+    - N6-01..15 (demo circles: no invites, no joins, seed only by the circle creator)
+    - L2-10..14 (duplicate displayName accepted by rules; the uid/role facts the UI relies on are enforced,
+      see contract section 7a)
+    - FLOW-10..14 (RP-1a..1c end to end, invite in the same batch as the stamp, two removals, "revoke
+      all codes" alone, demo seed batch of 6)
+- **Pass criterion:** `Tests 618 passed (618)` and `Script exited successfully (code 0)`.
 - **Mutation check:** set `RULES_FILE=<path to a deliberately weakened copy>` before the command. Tests
   must then fail, which proves they can detect a weakened rule. Never point it at a committed file.
   For REVIEW-P1, 39 single-change mutants of the new rules were each run against the full suite, in one
@@ -51,6 +62,29 @@ They never touch a real Firebase project.
   38 were killed. The one survivor removed `m.size() == 3` from the item check. It was an equivalent
   mutant, because a missing key already errors when the field is read (L1-13), so the redundant clause was
   dropped from the rules. The runner and the mutants live in the session scratchpad, not in the repo.
+  For REVIEW-P1-RETEST, 18 single-change mutants of the changed clauses (`inviteValid`, invite get/create,
+  the `invitesValidAfter` circle branch, the remove-needs-stamp clause, `seedOk`/`authorOk`, `joinOk`) were
+  run the same way (one emulator session, full 618-test suite per mutant, 26 Nov 2026). **18 of 18
+  killed**, each by at least one targeted test:
+  no expiry in `inviteValid` (JOIN-02, N9-04); no deleted check (DEL-38, N9-02/03); no demo check (N9-08,
+  N6-03/04); no revocation clause (9 tests incl. REV-17 = RP-1b, FLOW-10); `>` to `>=` (REV-19, FLOW-11);
+  stamp required instead of optional (19 tests incl. REV-21); invite get back to `signedIn()` only (8 N9
+  tests); invite get without `signedIn()` (N9-09); demo invites allowed (N6-01, FLOW-14); stamp any
+  timestamp (REV-05/06); stamp `hasAll` instead of `hasOnly` (REV-10); remove without stamp (REV-02); seed
+  without creator check (N6-06/07/10); seed without demo check (N6-13); seed always allowed (6 tests);
+  join with another circle's invite (JOIN-03); join without ban check (BAN-15/16); stamp on a tombstone
+  (REV-15).
+- **Limits margin after the retest fixes (26 Nov 2026).**
+  - Expressions: `validEntry` and the list checks are unchanged. The only change on the entry path is the
+    seed branch of `authorOk` (2 comparisons, evaluated only for `source == 'seed'`). L1-43/44 (worst-case
+    normal entry) and FLOW-04 (20 seed entries, 8 items + 4 followUps each) still pass. The join, invite
+    and circle-update paths are short (no list checks) and far below 1,000.
+  - Access calls, counted with **no** caching (contract section 11): entry or seed write 3 of 10; join
+    batch at most 7 of 20 (member create 3: invite, circle, ban); invite get 1 (circle); invite create 5
+    of 10; remove batch for one member 11 of 20. Removing two members in one batch would be exactly 20 of
+    20, so the contract says one member per batch. `let` bindings (`joinOk`, `inviteValid`) read each doc
+    once; the seed branch passes the circle doc into `seedOk` instead of reading it twice.
+  - Do not add a rule that reads another doc on the remove path without re-doing this count.
 - **Expression limit (measured):** rules evaluate at most 1,000 expressions per write. A `size()`-based
   first version of the L1 element checks went over that limit for 8 items + 4 followUps. The committed
   version uses one `matches()` per field. It fits the worst case (L1-43/44), but not a second copy of the
