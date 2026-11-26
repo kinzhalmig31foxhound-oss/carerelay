@@ -15,8 +15,13 @@ _Updated after every finished task. If a session stops, the next one starts with
 - 26 Nov — Owner policy: NO CUTS (PLAN.md + DECISIONS.md updated).
 - 26 Nov — Manager installed: Firebase CLI 15.37.0, Temurin JDK 21.0.13.1 (<local folder>), gitleaks 8.30.1, Android cmdline-tools (<local folder>). User PATH/JAVA_HOME/ANDROID_HOME set. gitleaks scan of repo: no leaks.
 
+- 26 Nov — **HC1 complete.** Owner logged in to Firebase CLI; Android Studio + SDK (API 37, build-tools 37, adb) at <local path>; env vars fixed; Gradle cache on <local folder>
+
 ## In progress
-- Nothing running. Waiting at HC1 remainder: owner runs `firebase login`; owner installs Android Studio (Windows blocks android.exe/sdkmanager) and SDK packages on <local folder>
+- Nothing running.
+
+## Next step
+- Phase 1 pre-HC2 work (Node-only + emulator): ai-hybrid-engineer S1–S4, firebase-backend B1–B3 (rules tests on emulator now possible), web-frontend W1, qa Q1, security SEC1, docs D1. Then HC2 (owner creates Firebase project on Spark).
 
 ## Blocked / waiting on owner
 - **HC1** (installs + `firebase login`) — see Manager's message for numbered steps.
