@@ -1,0 +1,169 @@
+rules_version = '2';
+
+// CareRelay Firestore rules. Source: master guide 8.3 (reference implementation).
+// Changes vs 8.3 are syntax fixes or strict tightenings only (never weakening); each one is
+// marked "CHANGE vs 8.3" below. Tested by firebase/tests/rules (guide 15.2 matrix).
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function memberPath(cid) { return /databases/$(db)/documents/circles/$(cid)/members/$(uid()); }
+    function isMember(cid) { return signedIn() && exists(memberPath(cid)); }
+    function isOwner(cid) { return isMember(cid) && get(memberPath(cid)).data.role == 'owner'; }
+    function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function onlyKeys(d, req, opt) { return d.keys().hasAll(req) && d.keys().hasOnly(req.concat(opt)); }
+    function srcOk(s) { return s in ['on_device', 'cloud', 'none', 'seed']; }
+
+    // CHANGE vs 8.3 (tightening): 8.2 says activeCircleId is "string <= 40 or absent".
+    function userOk(d) {
+      return onlyKeys(d, ['displayName', 'createdAt'], ['activeCircleId'])
+        && str(d.displayName, 1, 40)
+        && (!('activeCircleId' in d) || str(d.activeCircleId, 0, 40));
+    }
+
+    match /users/{u} {
+      allow get, delete: if signedIn() && uid() == u;
+      // CHANGE vs 8.3 (tightening): 8.3 allowed any update by the owner of the doc with no
+      // field checks; now the 8.2 shape is enforced and createdAt cannot be changed.
+      allow update: if signedIn() && uid() == u
+        && userOk(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow create: if signedIn() && uid() == u
+        && userOk(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+
+      match /memberships/{cid} {
+        allow read: if signedIn() && uid() == u;
+        allow create: if signedIn() && uid() == u
+          && onlyKeys(request.resource.data, ['circleId', 'name', 'role'], [])
+          && request.resource.data.circleId == cid
+          && str(request.resource.data.name, 1, 60)
+          && request.resource.data.role
+             == getAfter(/databases/$(db)/documents/circles/$(cid)/members/$(u)).data.role;
+        allow delete: if signedIn() && uid() == u;
+      }
+    }
+
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if isOwner(request.resource.data.circleId)
+        && onlyKeys(request.resource.data, ['circleId', 'createdBy', 'createdAt', 'expiresAt'], [])
+        && request.resource.data.createdBy == uid()
+        && request.resource.data.createdAt == request.time
+        // CHANGE vs 8.3 (tightening): explicit type check and expiry must be in the future.
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(7, 'd')
+        && code.size() == 10;
+      allow delete: if signedIn() && resource.data.createdBy == uid();
+    }
+
+    match /circles/{cid} {
+      allow get: if isMember(cid);
+      allow list: if false;
+      allow create: if signedIn()
+        && onlyKeys(request.resource.data,
+             ['name', 'recipientAlias', 'createdBy', 'createdAt', 'demo', 'schemaVersion'], [])
+        && request.resource.data.createdBy == uid()
+        && request.resource.data.createdAt == request.time
+        && str(request.resource.data.name, 1, 60)
+        && str(request.resource.data.recipientAlias, 1, 30)
+        && request.resource.data.demo is bool
+        && request.resource.data.schemaVersion == 1
+        && existsAfter(/databases/$(db)/documents/circles/$(cid)/members/$(uid()));
+      allow update: if isOwner(cid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'recipientAlias'])
+        && str(request.resource.data.name, 1, 60)
+        && str(request.resource.data.recipientAlias, 1, 30);
+      allow delete: if isOwner(cid);
+
+      // Declared before first use (guide 8.3 caveat).
+      function validEntry(d) {
+        return onlyKeys(d,
+            ['authorUid', 'authorName', 'createdAt', 'occurredAt', 'items', 'followUps',
+             'redFlag', 'source', 'modelVersion', 'edited'],
+            ['rawNote'])
+          && str(d.authorName, 1, 40)
+          && d.occurredAt is timestamp
+          && d.occurredAt <= request.time + duration.value(5, 'm')
+          && d.occurredAt >= request.time - duration.value(8, 'd')
+          && d.items is list && d.items.size() <= 8
+          && d.followUps is list && d.followUps.size() <= 4
+          && d.redFlag is bool
+          && srcOk(d.source)
+          && str(d.modelVersion, 0, 80)
+          && d.edited is bool
+          && (!('rawNote' in d) || str(d.rawNote, 0, 1200));
+      }
+
+      match /members/{m} {
+        allow read: if isMember(cid);
+        // creator becomes owner in the same batch that creates the circle
+        allow create: if signedIn() && m == uid() && (
+            ( request.resource.data.role == 'owner'
+              && getAfter(/databases/$(db)/documents/circles/$(cid)).data.createdBy == uid()
+              && !exists(/databases/$(db)/documents/circles/$(cid))
+              && onlyKeys(request.resource.data, ['role', 'displayName', 'joinedAt'], []) )
+            ||
+            ( request.resource.data.role == 'member'
+              && onlyKeys(request.resource.data, ['role', 'displayName', 'joinedAt', 'inviteCode'], [])
+              && get(/databases/$(db)/documents/invites/$(request.resource.data.inviteCode)).data.circleId == cid
+              && get(/databases/$(db)/documents/invites/$(request.resource.data.inviteCode)).data.expiresAt > request.time )
+          ) && str(request.resource.data.displayName, 1, 40)
+            && request.resource.data.joinedAt == request.time;
+        allow update: if false;
+        allow delete: if signedIn() && (m == uid() || isOwner(cid));
+      }
+
+      match /entries/{e} {
+        allow read: if isMember(cid);
+        allow create: if isMember(cid) && validEntry(request.resource.data)
+          && request.resource.data.authorUid == uid()
+          && request.resource.data.createdAt == request.time;
+        allow update: if isMember(cid) && resource.data.authorUid == uid()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['items', 'followUps', 'redFlag', 'edited'])
+          && validEntry(request.resource.data);
+        allow delete: if isMember(cid) && (resource.data.authorUid == uid() || isOwner(cid));
+      }
+
+      match /handoffs/{h} {
+        allow read: if isMember(cid);
+        allow create: if isMember(cid) && request.resource.data.authorUid == uid()
+          && onlyKeys(request.resource.data,
+               ['authorUid', 'createdAt', 'fromTime', 'toTime', 'text', 'source', 'modelVersion'], [])
+          && request.resource.data.createdAt == request.time
+          && str(request.resource.data.text, 1, 1500)
+          && srcOk(request.resource.data.source)
+          // CHANGE vs 8.3 (tightening): type/size checks so no unbounded fields (A05).
+          && request.resource.data.fromTime is timestamp
+          && request.resource.data.toTime is timestamp
+          && str(request.resource.data.modelVersion, 0, 80);
+        allow delete: if isMember(cid) && (resource.data.authorUid == uid() || isOwner(cid));
+      }
+
+      match /digests/{d} {
+        allow read: if isMember(cid);
+        allow create: if isMember(cid) && request.resource.data.authorUid == uid()
+          && onlyKeys(request.resource.data,
+               ['authorUid', 'createdAt', 'weekStart', 'summary', 'patterns', 'doctorQuestions',
+                'partial', 'source', 'modelVersion'], [])
+          && request.resource.data.createdAt == request.time
+          && str(request.resource.data.summary, 1, 600)
+          // CHANGE vs 8.3 (tightening): "is list" / "is bool" / timestamp / size checks per 8.2.
+          && request.resource.data.patterns is list
+          && request.resource.data.patterns.size() <= 5
+          && request.resource.data.doctorQuestions is list
+          && request.resource.data.doctorQuestions.size() <= 8
+          && request.resource.data.partial is bool
+          && request.resource.data.weekStart is timestamp
+          && str(request.resource.data.modelVersion, 0, 80)
+          && srcOk(request.resource.data.source);
+        allow delete: if isMember(cid) && (resource.data.authorUid == uid() || isOwner(cid));
+      }
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
