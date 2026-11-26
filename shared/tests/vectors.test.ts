@@ -73,8 +73,8 @@ describe("red-flag cases (6.7)", () => {
   });
 });
 
-describe("Manager decisions (shared VERSION 2)", () => {
-  it("VERSION is 2", () => expect(readJson("VERSION")).toBe(2));
+describe("Manager decisions (shared VERSION 2, still in force)", () => {
+  it("VERSION is 3 (v3: contrast fix in design-tokens.json)", () => expect(readJson("VERSION")).toBe(3));
   it("rules.json strips invisible format characters", () => {
     const p = readJson("redaction/rules.json").preprocess.stripInvisible;
     const re = new RegExp(p.regex, p.flags);
