@@ -47,8 +47,8 @@ describe("redaction must-have cases (6.6)", () => {
     for (const c of cs) expect(c.expected.text).toMatch(/Alcohol/);
   });
   it("mappings agree with redaction counts and tokens", () => {
-    for (const c of redaction.cases) {
-      const tokens = c.expected.text.match(/\[(PERSON|PRIVATE|EMAIL|PHONE|ID|URL|DOB)_\d+\]/g) || [];
+    for (const c of [...redaction.cases, ...redaction.extraCases]) {
+      const tokens = c.expected.text.match(/\[(PERSON|PRIVATE|EMAIL|PHONE|ID|URL|DOB|CARD|IBAN|ADDRESS)_\d+\]/g) || [];
       expect(tokens.length, c.id).toBe(c.expected.redactions);
       expect(new Set(tokens), c.id).toEqual(new Set(Object.keys(c.expected.mapping)));
     }
@@ -74,16 +74,16 @@ describe("red-flag cases (6.7)", () => {
 });
 
 describe("Manager decisions (shared VERSION 2, still in force)", () => {
-  it("VERSION is 3 (v3: contrast fix in design-tokens.json)", () => expect(readJson("VERSION")).toBe(3));
+  it("VERSION is 4 (v4: security review P1 redaction fixes)", () => expect(readJson("VERSION")).toBe(4));
   it("rules.json strips invisible format characters", () => {
     const p = readJson("redaction/rules.json").preprocess.stripInvisible;
     const re = new RegExp(p.regex, p.flags);
-    expect("M​a‌y‍a⁠﻿­".replace(re, "")).toBe("Maya");
+    expect("M\u200Ba\u200Cy\u200Da\u2060\uFEFF\u00AD".replace(re, "")).toBe("Maya");
     expect(p.regex).toMatch(/^[\x20-\x7E]+$/); // stored as ASCII escapes
   });
   it("I20: zero-width space inside a name is redacted", () => {
     const c = injection.cases.find((x: any) => x.id === "I20");
-    expect(c.note).toContain("​");
+    expect(c.note).toContain("\u200B");
     expect(c.expected.cloudNoteText).toBe("[PERSON_2] gave tea");
   });
   it("follow-up regex has a leading \\b: recall / notebook give no follow-ups", () => {
@@ -96,9 +96,10 @@ describe("Manager decisions (shared VERSION 2, still in force)", () => {
     const rf = readJson("safety/red-flags.json");
     expect(rf.normalization[0]).toMatch(/^0\. strip invisible/);
     expect(rf.stripInvisible.regex).toBe(readJson("redaction/rules.json").preprocess.stripInvisible.regex);
+    expect(rf.stripInvisible.extraCodePointRanges).toEqual(readJson("redaction/rules.json").preprocess.stripInvisible.extraCodePointRanges);
     expect(redFlags.cases).toHaveLength(30);
     const x = redFlags.extraCases.find((c: any) => c.id === "RFX01");
-    expect(x.text).toContain("f​ainted");
+    expect(x.text).toContain("f\u200Bainted");
     expect(x.expected).toEqual({ redFlag: true, matched: ["fainted"] });
   });
   it("red-flags.json documents the accepted negation policy", () => {

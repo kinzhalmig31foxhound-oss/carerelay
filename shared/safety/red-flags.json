@@ -1,12 +1,14 @@
 {
-  "version": 2,
+  "version": 4,
   "spec": "MASTER_GUIDE 6.7. No AI. Phrases are lowercase and are matched on normalized text.",
   "normalization": [
-    "0. strip invisible format characters U+200B, U+200C, U+200D, U+2060, U+FEFF, U+00AD (same regex as redaction/rules.json preprocess.stripInvisible)",
-    "1. lowercase",
+    "0. strip invisible format characters: the regex AND extraCodePointRanges of redaction/rules.json preprocess.stripInvisible (all Cf incl. LRM/RLM, bidi controls, tag characters; CGJ; variation selectors) - same definition, copied below as stripInvisible",
+    "0b. Unicode NFC (JS normalize(\"NFC\"); Java Normalizer.Form.NFC)",
+    "0c. fullwidth ASCII U+FF01-U+FF5E -> ASCII (code point - 0xFEE0), as redaction/rules.json preprocess.foldFullwidth",
+    "1. lowercase (JS toLowerCase(); Java toLowerCase(Locale.ROOT))",
     "2. map typographic apostrophes (U+2018, U+2019, U+0060, U+00B4) to U+0027",
     "3. delete U+0027 (so can't -> cant)",
-    "4. replace every character that is not a letter or digit (\\p{L}, \\p{N}) with a space",
+    "4. replace every character that is not a letter or digit (\\p{L}, \\p{N}) with a space (this also turns NBSP and every other space or line separator into a space)",
     "5. collapse runs of whitespace to one space and trim"
   ],
   "matching": "Normalize the text and every phrase with the same steps. A phrase matches when ' ' + normalizedText + ' ' contains ' ' + normalizedPhrase + ' ' (whole words only). 'matched' lists matching phrases in the order of this file. Negation is not interpreted ('no chest pain' still matches): the safety net prefers false alarms to misses, and logging is never blocked.",
@@ -50,9 +52,24 @@
   },
   "negationPolicy": "Accepted by the Manager (26 Nov 2026): negation and figurative use are not interpreted, so \"No chest pain today\" and \"had a fit of giggles\" raise the banner. The safety net errs on the side of caution; the banner never blocks logging.",
   "stripInvisible": {
-    "regex": "[\\u200B-\\u200D\\u2060\\uFEFF\\u00AD]",
+    "regex": "[\\p{Cf}\\u034F\\u115F\\u1160\\u17B4\\u17B5\\u180B-\\u180F\\u3164\\uFE00-\\uFE0F\\uFFA0]",
     "flags": "gu",
     "replacement": "",
-    "note": "step 0, before punctuation handling (Manager decision, shared VERSION 2)"
-  }
+    "extraCodePointRanges": [
+      [
+        "E0000",
+        "E0FFF"
+      ]
+    ],
+    "note": "step 0, before punctuation handling. Must equal redaction/rules.json preprocess.stripInvisible (checked by shared tests). v4 (review M1)."
+  },
+  "foldFullwidth": {
+    "range": [
+      "FF01",
+      "FF5E"
+    ],
+    "offset": -65248,
+    "note": "step 0c (v4)"
+  },
+  "dialect": "Regexes follow redaction/rules.json \"dialect\" (no \\d \\w \\s \\b; explicit Unicode categories only)."
 }

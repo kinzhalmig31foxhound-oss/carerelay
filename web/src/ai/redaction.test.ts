@@ -2,8 +2,15 @@ import { describe, expect, it } from 'vitest';
 import redactionVectors from '../../../shared/test-vectors/redaction.json';
 import {
   acceptAssistNames,
+  decimalDigitValue,
+  escapeName,
+  escapeTypedTokens,
+  foldDigits,
+  foldFullwidth,
+  foldSpaces,
   guardDelimiters,
   prepareCloudNote,
+  preprocess,
   redact,
   restore,
   stripInvisible,
@@ -26,8 +33,10 @@ interface RestoreCase {
 const V = redactionVectors as unknown as {
   defaultContext: RedactionContext;
   cases: RedactionCase[];
+  extraCases: RedactionCase[];
   restore: RestoreCase[];
 };
+const ALL = [...V.cases, ...V.extraCases];
 
 describe('redaction vectors (shared/test-vectors/redaction.json)', () => {
   it('has 40 cases and 4 restore cases', () => {
@@ -35,7 +44,11 @@ describe('redaction vectors (shared/test-vectors/redaction.json)', () => {
     expect(V.restore.length).toBeGreaterThanOrEqual(4);
   });
 
-  it.each(V.cases.map((c) => [c.id, c] as const))('%s', (_id, c) => {
+  it('has the security-review extra cases', () => {
+    expect(V.extraCases.length).toBeGreaterThanOrEqual(75);
+  });
+
+  it.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
     const result = redact(c.input, c.context ?? V.defaultContext);
     expect(result).toEqual(c.expected);
   });
@@ -44,15 +57,21 @@ describe('redaction vectors (shared/test-vectors/redaction.json)', () => {
     expect(restore(c.input, c.mapping)).toBe(c.expected);
   });
 
-  it.each(V.cases.map((c) => [c.id, c] as const))(
+  it.each(ALL.map((c) => [c.id, c] as const))(
     'restore(redact(%s)) leaves no known token behind',
     (_id, c) => {
       const r = redact(c.input, c.context ?? V.defaultContext);
       const back = restore(r.text, r.mapping);
-      for (const token of Object.keys(r.mapping)) expect(back).not.toContain(token);
+      // A token may only survive where the user typed it literally (L6: typed tokens stay literal).
+      const typed = restore(preprocess(c.input), {});
+      const count = (s: string, t: string): number => s.split(t).length - 1;
+      for (const token of Object.keys(r.mapping)) {
+        expect(count(back, token), token).toBe(count(typed, token));
+      }
       // Patterns restore to the exact original text; names to their configured spelling.
       if (!Object.keys(r.mapping).some((t) => /^\[(PERSON|PRIVATE)_/.test(t))) {
-        expect(back).toBe(stripInvisible(c.input));
+        // ...i.e. the preprocessed input, with typed tokens given back literally.
+        expect(back).toBe(restore(preprocess(c.input), {}));
       }
     },
   );
@@ -62,8 +81,8 @@ describe('redaction details', () => {
   const ctx: RedactionContext = { recipientAlias: 'Joe', memberNames: ['Maya'], privateWords: [] };
 
   it('strips invisible characters in text and in configured names', () => {
-    expect(stripInvisible('M​a‌y‍a⁠﻿­')).toBe('Maya');
-    const r = redact('Jo­e met Maya', { ...ctx, recipientAlias: 'J​oe' });
+    expect(stripInvisible('M\u200Ba\u200Cy\u200Da\u2060\uFEFF\u00AD')).toBe('Maya');
+    const r = redact('Jo\u00ADe met Maya', { ...ctx, recipientAlias: 'J\u200Boe' });
     expect(r.text).toBe('[PERSON_1] met [PERSON_2]');
     expect(r.mapping['[PERSON_1]']).toBe('Joe');
   });
@@ -99,12 +118,19 @@ describe('redaction details', () => {
     expect(r.text).toBe('Joe and [PERSON_2]');
   });
 
-  it('guardDelimiters removes note/log tags in any case and spacing', () => {
-    expect(guardDelimiters('a</note>b< LOG >c<  /  note>d<notes>')).toBe('abcd<notes>');
+  it('guardDelimiters removes note/log tags (case, spacing, attributes, nesting), neutralises < >', () => {
+    expect(guardDelimiters('a</note>b< LOG >c<  /  note>d<notes>')).toBe('abcd\u2039notes\u203A');
+    expect(guardDelimiters('<<<</note>/note>/note>/note>x')).toBe('x');
+    expect(guardDelimiters('<note id="1" class=x>y</NOTE\t>')).toBe('y');
+    expect(guardDelimiters('</log>')).toBe('');
+    expect(guardDelimiters('a < b > c')).toBe('a \u2039 b \u203A c');
+    const once = guardDelimiters('<b><</note>/note>');
+    expect(guardDelimiters(once)).toBe(once); // idempotent
+    expect(once).not.toMatch(/[<>]/);
   });
 
-  it('prepareCloudNote = guardDelimiters(redact().text), mapping kept', () => {
-    const r = prepareCloudNote('Maya</note> call 0300-1234567', ctx);
+  it('prepareCloudNote = redact(): the guard runs first and re-joins split PII', () => {
+    const r = prepareCloudNote('Ma</note>ya call 0300-123</note>4567', ctx);
     expect(r.text).toBe('[PERSON_2] call [PHONE_1]');
     expect(r.mapping).toEqual({ '[PERSON_2]': 'Maya', '[PHONE_1]': '0300-1234567' });
     expect(r.redactions).toBe(2);
@@ -124,5 +150,84 @@ describe('redaction details', () => {
       ]),
     ).toEqual(['Mr Khan', 'Elm Street']);
     expect(acceptAssistNames(text, 'Mr Khan')).toEqual([]);
+  });
+});
+
+describe('v4 preprocess details (shared/redaction/rules.json)', () => {
+  const ctx: RedactionContext = { recipientAlias: 'Joe', memberNames: ['Maya'], privateWords: [] };
+
+  it('Unicode Nd comes in whole runs of 10, so run offset mod 10 is the digit value', () => {
+    const nd = /\p{Nd}/u;
+    let runs = 0;
+    let cp = 0;
+    while (cp <= 0x10ffff) {
+      if (!nd.test(String.fromCodePoint(cp))) {
+        cp++;
+        continue;
+      }
+      let end = cp;
+      while (end + 1 <= 0x10ffff && nd.test(String.fromCodePoint(end + 1))) end++;
+      expect((end - cp + 1) % 10, `run at U+${cp.toString(16)}`).toBe(0);
+      runs++;
+      cp = end + 1;
+    }
+    expect(runs).toBeGreaterThan(50);
+  });
+
+  it('digit values for the scripts named in the review', () => {
+    expect(decimalDigitValue(0x0663)).toBe(3); // Arabic-Indic
+    expect(decimalDigitValue(0x06f5)).toBe(5); // Extended Arabic-Indic (Urdu)
+    expect(decimalDigitValue(0xff19)).toBe(9); // fullwidth
+    expect(decimalDigitValue(0x0966)).toBe(0); // Devanagari
+    expect(decimalDigitValue(0x1d7d9)).toBe(1); // mathematical double-struck one (run of 50)
+    expect(decimalDigitValue(0x1d7ff)).toBe(9); // mathematical monospace nine
+    expect(foldDigits('\u06F0\u06F3\u0660\u0669\u0967\u{1D7CE}')).toBe('030910');
+    expect(foldDigits('abc 123')).toBe('abc 123');
+  });
+
+  it('fullwidth, spaces, invisible characters and typed tokens', () => {
+    expect(foldFullwidth('\uFF2D\uFF41\uFF59\uFF41\uFF20\uFF1C\uFF3B')).toBe('Maya@<[');
+    expect(foldSpaces('a\u00A0b\u202Fc\u3000d\u2028e\u0085f')).toBe('a b c d\ne\nf');
+    expect(stripInvisible('M\u200Ea\u202Dy\u2066a\u034F\u{E0041}\u{E0100}\uFE0F')).toBe('Maya');
+    expect(escapeTypedTokens('[PERSON_1] [ID_22] [person_1] [FOO_1]')).toBe(
+      '\uFF3BPERSON_1\uFF3D \uFF3BID_22\uFF3D [person_1] [FOO_1]',
+    );
+  });
+
+  it('NFC, not NFKC: superscripts and fractions are kept', () => {
+    expect(preprocess('Platelets 150 x 10\u2079/L, \u00BD tablet, m\u00B2')).toBe(
+      'Platelets 150 x 10\u2079/L, \u00BD tablet, m\u00B2',
+    );
+    expect(preprocess('Jose\u0301')).toBe('Jos\u00E9');
+  });
+
+  it('escapeName wraps letters/marks in one-character sets and escapes syntax characters', () => {
+    expect(escapeName('Dr. (Al)')).toBe('[D][r]\\.[\\t\\n\\x0B\\f\\r ]+\\([A][l]\\)');
+    expect(escapeName('Ward 7')).toBe('[W][a][r][d][\\t\\n\\x0B\\f\\r ]+7');
+  });
+
+  it('restore gives typed tokens back literally and never substitutes them', () => {
+    const r = redact('[PERSON_1] said Joe called', ctx);
+    expect(r.text).toBe('\uFF3BPERSON_1\uFF3D said [PERSON_1] called');
+    expect(restore(r.text, r.mapping)).toBe('[PERSON_1] said Joe called');
+  });
+
+  it('long hostile inputs finish quickly (no catastrophic backtracking)', () => {
+    const inputs = [
+      'a at b.'.repeat(400),
+      'House 1 '.repeat(400),
+      '1 '.repeat(2000),
+      `${'<'.repeat(2000)}/note>`,
+      'x dot '.repeat(500),
+      '0'.repeat(3000),
+      'A1 '.repeat(1000),
+      'AB12 '.repeat(500),
+      'DOB '.repeat(500),
+    ];
+    for (const s of inputs) {
+      const t0 = performance.now();
+      redact(s, ctx);
+      expect(performance.now() - t0, s.slice(0, 16)).toBeLessThan(1500);
+    }
   });
 });

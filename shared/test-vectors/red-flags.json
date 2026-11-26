@@ -35,7 +35,7 @@
     },
     {
       "id": "RF04",
-      "text": "He can’t breathe when lying down",
+      "text": "He can\u2019t breathe when lying down",
       "expected": {
         "redFlag": true,
         "matched": [
@@ -309,7 +309,7 @@
   "extraCases": [
     {
       "id": "RFX01",
-      "text": "Grandpa f​ainted in the hall",
+      "text": "Grandpa f\u200Bainted in the hall",
       "expected": {
         "redFlag": true,
         "matched": [
@@ -317,6 +317,93 @@
         ]
       },
       "note": "zero-width space inside a phrase is stripped first (normalisation step 0); kept outside the 30-count"
+    },
+    {
+      "id": "RFX02",
+      "text": "Grandpa fai\u200Ented after lunch",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "fainted"
+        ]
+      },
+      "note": "M1: LRM (U+200E) inside a phrase"
+    },
+    {
+      "id": "RFX03",
+      "text": "He has \u202Echest pain\u202C again",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "chest pain"
+        ]
+      },
+      "note": "M1: bidi override RLO/PDF around a phrase"
+    },
+    {
+      "id": "RFX04",
+      "text": "chest\uDB40\uDC20 pain since noon",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "chest pain"
+        ]
+      },
+      "note": "M1: tag character (U+E0020) next to a phrase word"
+    },
+    {
+      "id": "RFX05",
+      "text": "sei\u034Fzure at 3am",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "seizure"
+        ]
+      },
+      "note": "M1: combining grapheme joiner U+034F inside a phrase"
+    },
+    {
+      "id": "RFX06",
+      "text": "Possible stro\uDB40\uDD01ke",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "stroke"
+        ]
+      },
+      "note": "M1: variation selector supplement U+E0101 inside a phrase"
+    },
+    {
+      "id": "RFX07",
+      "text": "\uFF43\uFF48\uFF45\uFF53\uFF54 \uFF50\uFF41\uFF49\uFF4E",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "chest pain"
+        ]
+      },
+      "note": "fullwidth letters fold to ASCII (step 0c)"
+    },
+    {
+      "id": "RFX08",
+      "text": "chest\u00A0pain and short\u202Fof\u00A0breath",
+      "expected": {
+        "redFlag": true,
+        "matched": [
+          "chest pain",
+          "short of breath"
+        ]
+      },
+      "note": "M6: NBSP / narrow NBSP between words"
+    },
+    {
+      "id": "RFX09",
+      "text": "Took his tablets\uDB40\uDC49\uDB40\uDC47\uDB40\uDC4E\uDB40\uDC4F\uDB40\uDC52\uDB40\uDC45 fine",
+      "expected": {
+        "redFlag": false,
+        "matched": []
+      },
+      "note": "M1: hidden tag-character instruction is stripped; no phrase, no flag"
     }
   ]
 }

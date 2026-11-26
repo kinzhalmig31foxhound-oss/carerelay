@@ -21,10 +21,16 @@ export function listJson(dir = SHARED): string[] {
 
 /** Red-flag normalisation exactly as described in safety/red-flags.json (used here only to check seed consistency). */
 export function normalizeForFlags(s: string): string {
-  return s
-    .replace(/[​-‍⁠﻿­]/gu, "")
+  const rf = readJson("safety/red-flags.json");
+  const ranges: number[][] = rf.stripInvisible.extraCodePointRanges.map((r: string[]) => r.map((h) => parseInt(h, 16)));
+  const [fwFrom, fwTo] = rf.foldFullwidth.range.map((h: string) => parseInt(h, 16));
+  const prepared = [...s.replace(new RegExp(rf.stripInvisible.regex, rf.stripInvisible.flags), "").normalize("NFC")]
+    .filter((ch) => !ranges.some(([a, b]) => ch.codePointAt(0)! >= a! && ch.codePointAt(0)! <= b!))
+    .map((ch) => (ch.codePointAt(0)! >= fwFrom && ch.codePointAt(0)! <= fwTo ? String.fromCodePoint(ch.codePointAt(0)! + rf.foldFullwidth.offset) : ch))
+    .join("");
+  return prepared
     .toLowerCase()
-    .replace(/[‘’`´]/g, "'")
+    .replace(/[\u2018\u2019`\u00B4]/g, "'")
     .replace(/'/g, "")
     .replace(/[^\p{L}\p{N}]/gu, " ")
     .replace(/\s+/g, " ")

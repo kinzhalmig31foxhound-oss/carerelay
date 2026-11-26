@@ -1,90 +1,258 @@
 {
-  "version": 2,
-  "spec": "MASTER_GUIDE 6.6. Deterministic; identical on all platforms. Regexes use only features shared by JavaScript (with the 'u' flag) and Java/Kotlin: fixed-length lookbehind, \\p{L}/\\p{N}, capture groups.",
+  "version": 4,
+  "spec": "MASTER_GUIDE 6.6 + security review P1 (H1, M1-M6, L6-L8). Deterministic; identical on all platforms (web JS, Android JDK unit tests, Android ICU on device). Read \"dialect\" before porting.",
+  "dialect": {
+    "summary": "Every regex in this file (and in safety/red-flags.json) uses only the common subset of ECMAScript (with the \"u\" flag), java.util.regex (desktop JDK) and Android java.util.regex (ICU4C backend). Shorthand classes are forbidden because they differ between engines.",
+    "forbidden": [
+      "\\d \\D \\w \\W \\s \\S \\b \\B \\h \\v \\R: Android/ICU makes them Unicode-aware and ignores UNICODE_CHARACTER_CLASS, the desktop JDK keeps them ASCII, JS keeps \\d \\w \\b ASCII but \\s Unicode. Use the explicit classes [0-9], [A-Za-z0-9_] and [\\t\\n\\x0B\\f\\r ] instead.",
+      "unbounded lookbehind: every lookbehind is exactly one character class (ICU requires bounded length).",
+      "supplementary code points in regex source (\\u{...} is JS-only, \\x{...} is Java/ICU-only; surrogate-pair escapes are not guaranteed on ICU). Supplementary ranges are listed as data (extraCodePointRanges) and removed by a code-point loop.",
+      "unescaped literal { or } (ICU requires \\{ \\}), unescaped - inside a class (always written \\-), unescaped [ inside a class (Java treats it as a nested class), POSIX classes, possessive quantifiers, atomic groups, named groups, \\p{...} script/block/binary properties. Only the general categories \\p{L} \\p{N} \\p{Nd} \\p{Zs} \\p{Cf} \\p{M} are used."
+    ],
+    "flags": {
+      "g": "JS global scan; Java: loop Matcher.find().",
+      "u": "JS only (enables \\p{...}); Java/ICU need no flag for \\p{...}.",
+      "i": "JS \"i\" (with \"u\": simple Unicode case folding). Java: Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE. Android ICU: CASE_INSENSITIVE (UNICODE_CASE is ignored; ICU folds Unicode always). ICU uses FULL case folding for literal pattern text (e.g. \u00DF vs \"ss\") but simple folding inside [sets]; that is why names.nameEscaping wraps every letter/mark of a name in its own [set].",
+      "d": "JS \"d\" (match indices) is an implementation detail for group spans; Java uses Matcher.start(g)/end(g)."
+    },
+    "neverUse": "Pattern.UNICODE_CHARACTER_CLASS (unsupported on Android, and it would make the desktop JDK diverge), Pattern.CANON_EQ (unsupported on Android), Pattern.COMMENTS.",
+    "caseMapping": "Lower-casing used for name de-duplication: JS String.prototype.toLowerCase(); Java String.toLowerCase(Locale.ROOT).",
+    "unicodeVersion": "Results depend on the Unicode tables of the runtime for \\p{...}, NFC and digit values. Node 24 and JDK 21 are Unicode 15/16; older Android releases may lack characters added in recent Unicode versions (accepted: only affects very new code points).",
+    "verifiedBy": "shared/tests/vectors.test.ts (every regex here compiles in JS and contains no forbidden construct) and the web/Android engines running the same vectors."
+  },
   "preprocess": {
+    "order": [
+      "stripInvisible",
+      "normalize",
+      "foldFullwidth",
+      "foldDigits",
+      "foldSpaces",
+      "delimiterGuard",
+      "escapeTokens"
+    ],
+    "appliesTo": "The input text AND every configured name / private word / accepted AI-assist name run through ALL steps, in this order, before any matching. The redacted output text is the preprocessed text; mapping originals are taken from the preprocessed text (so they hold ASCII digits, NFC, single spaces).",
     "stripInvisible": {
-      "regex": "[\\u200B-\\u200D\\u2060\\uFEFF\\u00AD]",
+      "regex": "[\\p{Cf}\\u034F\\u115F\\u1160\\u17B4\\u17B5\\u180B-\\u180F\\u3164\\uFE00-\\uFE0F\\uFFA0]",
       "flags": "gu",
       "replacement": "",
-      "chars": "U+200B ZERO WIDTH SPACE, U+200C ZWNJ, U+200D ZWJ, U+2060 WORD JOINER, U+FEFF ZERO WIDTH NO-BREAK SPACE/BOM, U+00AD SOFT HYPHEN",
-      "appliesTo": "the input text AND every configured name / private word, before any matching (names and patterns). The redacted output text is the stripped text; mapping originals are taken from the stripped text.",
-      "decision": "Manager decision 26 Nov 2026 (shared VERSION 2)."
+      "extraCodePointRanges": [
+        [
+          "E0000",
+          "E0FFF"
+        ]
+      ],
+      "chars": "All General_Category Cf (incl. U+00AD soft hyphen, U+061C ALM, U+200B-U+200F ZW*/LRM/RLM, U+202A-U+202E bidi embeddings/overrides, U+2060-U+2064, U+2066-U+2069 bidi isolates, U+FEFF, U+E0001 and U+E0020-U+E007F tag characters), U+034F CGJ, Hangul fillers U+115F U+1160 U+3164 U+FFA0, Khmer U+17B4 U+17B5, Mongolian U+180B-U+180F, variation selectors U+FE00-U+FE0F, and (by code point, extraCodePointRanges) U+E0000-U+E0FFF incl. variation selectors supplement U+E0100-U+E01EF. This is the Unicode Default_Ignorable_Code_Point set restricted to assigned/likely-used characters.",
+      "implementation": "text.replace(regex, \"\") then drop every code point inside an extraCodePointRanges range (hex, inclusive). Java: same regex with Pattern.compile(regex) + a codePoints() filter.",
+      "decision": "v2: ZW chars only. v4 (review M1): all format chars, bidi controls, tag chars."
+    },
+    "normalize": {
+      "form": "NFC",
+      "implementation": "JS text.normalize(\"NFC\"); Java java.text.Normalizer.normalize(text, Normalizer.Form.NFC).",
+      "decision": "v4 (review M2): NFC, not NFKC. NFKC would rewrite the text sent to the cloud and shown after restore in ways that change meaning (10\u2079/L -> 109/L, m\u00B2 -> m2, \u00BD -> 1\u20442, \u2122 -> TM). The NFKC benefits we need are done explicitly and losslessly-for-meaning by foldFullwidth, foldDigits and foldSpaces."
+    },
+    "foldFullwidth": {
+      "range": [
+        "FF01",
+        "FF5E"
+      ],
+      "offset": -65248,
+      "implementation": "map every code point U+FF01-U+FF5E to code point - 0xFEE0 (fullwidth ASCII -> ASCII: \uFF2D\uFF41\uFF59\uFF41 -> Maya, \uFF1C -> <, \uFF20 -> @, \uFF3B -> [).",
+      "decision": "v4 (review H1/M3): fullwidth letters, digits and punctuation are width variants only."
+    },
+    "foldDigits": {
+      "regex": "\\p{Nd}",
+      "flags": "gu",
+      "implementation": "replace every General_Category Nd code point with the ASCII digit of the same value. JS: value = (cp - start of its maximal run of consecutive Nd code points) mod 10 (Unicode guarantees Nd comes in contiguous 0-9 sets). Java: (char)('0' + Character.digit(cp, 10)) when Character.getType(cp) == Character.DECIMAL_DIGIT_NUMBER.",
+      "examples": "U+06F0-U+06F9 (Urdu/Persian \u06F0-\u06F9), U+0660-U+0669 (Arabic-Indic \u0660-\u0669), U+FF10-U+FF19 (fullwidth), U+0966-U+096F (Devanagari), U+09E6-U+09EF (Bengali) -> 0-9.",
+      "decision": "v4 (review H1)."
+    },
+    "foldSpaces": {
+      "spaceRegex": "\\p{Zs}",
+      "spaceReplacement": " ",
+      "lineRegex": "[\\u0085\\u2028\\u2029]",
+      "lineReplacement": "\n",
+      "flags": "gu",
+      "implementation": "every Zs (U+00A0 NBSP, U+202F narrow NBSP, U+2000-U+200A, U+205F, U+3000, U+1680) -> U+0020; NEL/LS/PS -> U+000A. Afterwards the only whitespace left is [\\t\\n\\x0B\\f\\r ], which every engine treats the same.",
+      "decision": "v4 (review M6)."
+    },
+    "delimiterGuard": {
+      "tagRegex": "[<\\uFE64][\\t\\n\\x0B\\f\\r ]*/?[\\t\\n\\x0B\\f\\r ]*(?:note|log)(?![A-Za-z0-9_])[^<>\\uFE64\\uFE65]*[>\\uFE65]",
+      "tagFlags": "giu",
+      "tagReplacement": "",
+      "repeatUntilStable": true,
+      "neutralize": [
+        {
+          "regex": "[<\\uFE64]",
+          "flags": "gu",
+          "replacement": "\u2039"
+        },
+        {
+          "regex": "[>\\uFE65]",
+          "flags": "gu",
+          "replacement": "\u203A"
+        }
+      ],
+      "implementation": "1) delete every tag-shaped <note ...>, </note>, <log ...>, </log> (any case, spacing or attributes), repeating until the text no longer changes (so <</note>/note> is fully removed); 2) replace every remaining < with \u2039 (U+2039) and > with \u203A (U+203A). Runs BEFORE redaction, so PII split by a tag (Ma</note>ya, 0300-123</note>4567) is re-joined first and then redacted. Afterwards the user data contains no < or > at all, so it can never close or open the <note>/<log> delimiters of the prompt templates.",
+      "appliesTo": "all user data passed to redact() (notes and log lines). Never run redact() over a whole prompt template.",
+      "decision": "v4 (review M3): replaces the v2 single-pass post-redaction strip."
+    },
+    "escapeTokens": {
+      "regex": "\\[(PERSON|PRIVATE|EMAIL|PHONE|ID|URL|DOB|CARD|IBAN|ADDRESS)_([0-9]+)\\]",
+      "flags": "gu",
+      "replacement": "\uFF3B$1_$2\uFF3D",
+      "implementation": "token-shaped text the user typed ([PERSON_1]) is rewritten with fullwidth brackets (\uFF3BPERSON_1\uFF3D) so restore() can never turn it into a real value. restore() turns it back into the literal ASCII text the user typed.",
+      "decision": "v4 (review L6)."
     }
   },
   "tokenFormat": "[{TYPE}_{n}]",
-  "tokenRegex": "\\[(PERSON|PRIVATE|EMAIL|PHONE|ID|URL|DOB)_(\\d+)\\]",
-  "counting": "redactions = number of occurrences replaced (all types). The same original value (names: same configured name; patterns: identical matched string) always maps to the same token within one request.",
+  "tokenRegex": "\\[(PERSON|PRIVATE|EMAIL|PHONE|ID|URL|DOB|CARD|IBAN|ADDRESS)_([0-9]+)\\]",
+  "escapedTokenRegex": "\\uFF3B(PERSON|PRIVATE|EMAIL|PHONE|ID|URL|DOB|CARD|IBAN|ADDRESS)_([0-9]+)\\uFF3D",
+  "counting": "redactions = number of occurrences replaced (all types). The same original value (names: same configured name; patterns: identical matched string after preprocess) always maps to the same token within one request.",
   "numbering": {
     "PERSON": "fixed by role: recipient alias = PERSON_1; member display names = PERSON_2..n numbered consecutively over the unique (case-insensitive, trimmed), non-blank names in the order given. A member name equal to an earlier name (including the alias) reuses that earlier token and does not consume a number.",
     "PRIVATE": "the user's Private words list: PRIVATE_1..n numbered consecutively over unique non-blank words in list order (same rule). A private word equal to a PERSON name keeps the PERSON token.",
-    "patterns": "per TYPE counter starting at 1, assigned to each new distinct value in pipeline order (rule order below, then left to right). Counters are shared by all rules of the same TYPE."
+    "patterns": "per TYPE counter starting at 1, assigned to each new distinct value in pipeline order (rule order below, then left to right). Counters are shared by all rules of the same TYPE (EMAIL and EMAIL_OBFUSCATED share EMAIL; URL and URL_BARE share URL; PHONE overflow shares ID)."
   },
   "pipeline": [
     "EMAIL",
+    "EMAIL_OBFUSCATED",
     "URL",
+    "URL_BARE",
+    "IBAN",
+    "ADDRESS",
     "NAMES",
     "DOB",
     "ID_CNIC",
     "ID_KEYWORD",
+    "CARD",
     "PHONE",
     "ID_DIGITS"
   ],
-  "pipelineNote": "preprocess.stripInvisible runs first. EMAIL and URL run before NAMES so a name inside an address (maya.k@example.com) is captured whole by the address token.",
+  "pipelineNote": "preprocess runs first. EMAIL/URL/IBAN/ADDRESS run before NAMES so a name inside an address (maya.k@example.com, 12 Rosa Street) is captured whole. CARD runs before PHONE so grouped card numbers are not split into phones.",
   "names": {
     "type": "PERSON | PRIVATE",
-    "matching": "case-insensitive, whole-word: the name must not be preceded or followed by a letter, digit or underscore. Inner whitespace of a multi-word name matches one or more whitespace characters. Names are trimmed; empty names are ignored. Longer names are applied first (ties: list order) so 'Aunt Rosa' wins over 'Rosa'.",
+    "matching": "case-insensitive, whole-word: the name must not be preceded or followed by a letter, digit or underscore. Inner whitespace of a multi-word name matches one or more whitespace characters. Names are preprocessed (all preprocess steps) and trimmed; empty names are ignored. Longer names are applied first (ties: list order) so 'Aunt Rosa' wins over 'Rosa'.",
     "regexTemplate": "(?<![\\p{L}\\p{N}_]){NAME}(?![\\p{L}\\p{N}_])",
     "flags": "giu",
-    "nameEscaping": "escape regex metacharacters in NAME, then replace each run of whitespace with \\s+",
-    "mappingOriginal": "the configured name string (trimmed), not the matched casing"
+    "nameEscaping": "for each code point of the preprocessed name, in order: a run of whitespace -> [\\t\\n\\x0B\\f\\r ]+ ; a letter or mark (\\p{L} or \\p{M}) -> [c] (a one-character set, so ICU uses the same simple case folding as JS/JDK); any other character -> escaped literal (backslash before any of \\ ^ $ . | ? * + ( ) [ ] { } /), else the character itself.",
+    "mappingOriginal": "the configured name string (preprocessed, trimmed), not the matched casing"
   },
   "patterns": [
     {
       "id": "EMAIL",
       "type": "EMAIL",
-      "regex": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+      "regex": "[\\p{L}\\p{N}._%+\\-]+@[\\p{L}\\p{N}.\\-]+\\.\\p{L}{2,}",
       "flags": "gu",
-      "group": 0
+      "group": 0,
+      "note": "v4: Unicode letters allowed (IDN emails such as maya@ex\u00E4mple.pk, review L7)."
+    },
+    {
+      "id": "EMAIL_OBFUSCATED",
+      "type": "EMAIL",
+      "regex": "(?<![\\p{L}\\p{N}._%+\\-])[\\p{L}\\p{N}._%+\\-]+(?:[\\t ]*(?:\\(at\\)|\\[at\\]|\\{at\\}|@)[\\t ]*|[\\t ]+at[\\t ]+)[\\p{L}\\p{N}\\-]+(?:(?:[\\t ]*(?:\\(dot\\)|\\[dot\\]|\\{dot\\}|\\.)[\\t ]*|[\\t ]+dot[\\t ]+)[\\p{L}\\p{N}\\-]+)*(?:[\\t ]*(?:\\(dot\\)|\\[dot\\]|\\{dot\\}|\\.)[\\t ]*|[\\t ]+dot[\\t ]+)[A-Za-z]{2,24}(?![\\p{L}\\p{N}\\-])",
+      "flags": "giu",
+      "group": 0,
+      "accept": {
+        "requireAnyRegex": [
+          "\\((?:at|dot)\\)|\\[(?:at|dot)\\]|\\{(?:at|dot)\\}",
+          "[\\t ]dot[\\t ]",
+          "@",
+          "\\.[\\t ]*(?:com|org|net|edu|gov|info|io|pk|uk|us|au|ca|ae|sa|de|nz|ie|health)$"
+        ],
+        "requireAnyFlags": "iu"
+      },
+      "note": "v4 (review L7), best effort: \"maya at example dot com\", \"maya(at)example(dot)com\", \"maya [at] example [dot] pk\", \"maya @ example . com\", \"maya at example.com\". A candidate is accepted only if it contains a bracketed (at)/(dot), the word dot, an @, or ends in a common TLD; this keeps \"Leo at school.Then\" unchanged. Rejected candidates are left unchanged and scanning continues after them."
     },
     {
       "id": "URL",
       "type": "URL",
-      "regex": "(?:https?://|www\\.)[^\\s<>\"]*[^\\s<>\".,;:!?)\\]]",
+      "regex": "(?:https?://|www\\.)[^\\t\\n\\x0B\\f\\r <>\\u2039\\u203A\"]*[^\\t\\n\\x0B\\f\\r <>\\u2039\\u203A\".,;:!?)\\]]",
       "flags": "giu",
       "group": 0
     },
     {
+      "id": "URL_BARE",
+      "type": "URL",
+      "regex": "(?<![\\p{L}\\p{N}@._\\-/])(?:[A-Za-z0-9][A-Za-z0-9\\-]{0,62}\\.)+(?:com|org|net|edu|gov|info|io|pk|uk|us|au|ca|ae|sa|de|nz|ie|health)(?![\\p{L}\\p{N}_\\-])(?:/[^\\t\\n\\x0B\\f\\r <>\\u2039\\u203A\"]*[^\\t\\n\\x0B\\f\\r <>\\u2039\\u203A\".,;:!?)\\]])?",
+      "flags": "giu",
+      "group": 0,
+      "note": "v4 (review L7): bare domains with a common TLD, optionally with a path (portal.example.com/joe/123)."
+    },
+    {
+      "id": "IBAN",
+      "type": "IBAN",
+      "regex": "(?<![A-Za-z0-9_])[A-Z]{2}[0-9]{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?(?![A-Za-z0-9_])",
+      "flags": "gu",
+      "group": 0,
+      "accept": {
+        "compactMinLength": 15,
+        "compactMaxLength": 34
+      },
+      "note": "v4 (review M4). Case-sensitive (IBANs are written in capitals). compact length = match with spaces removed. No mod-97 check on purpose: a mistyped IBAN is still redacted."
+    },
+    {
+      "id": "ADDRESS",
+      "type": "ADDRESS",
+      "regex": "(?<![A-Za-z0-9_])(?:(?:House|H\\.?[ ]?No\\.?|Flat|Plot|Apartment|Apt\\.?|Street|St\\.?|Road|Rd\\.?|Lane|Block|Sector|Gali)[ ]?(?:No\\.?[ ]?|#[ ]?)?(?:[0-9]{1,5}[A-Za-z]?|[A-Z](?:-?[0-9]{1,2})?)(?:[\\-/][0-9A-Za-z]{1,4})*|[0-9]{1,5}[A-Za-z]?,?(?:[ ][A-Z][A-Za-z'\\-]*){1,3}[ ](?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Gali)|Mohalla[ ][A-Z][A-Za-z'\\-]*(?:[ ][A-Z][A-Za-z'\\-]*)?)(?:,?[ ](?:(?:House|H\\.?[ ]?No\\.?|Flat|Plot|Apartment|Apt\\.?|Street|St\\.?|Road|Rd\\.?|Lane|Block|Sector|Gali)[ ]?(?:No\\.?[ ]?|#[ ]?)?(?:[0-9]{1,5}[A-Za-z]?|[A-Z](?:-?[0-9]{1,2})?)(?:[\\-/][0-9A-Za-z]{1,4})*|[0-9]{1,5}[A-Za-z]?,?(?:[ ][A-Z][A-Za-z'\\-]*){1,3}[ ](?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Gali)|Mohalla[ ][A-Z][A-Za-z'\\-]*(?:[ ][A-Z][A-Za-z'\\-]*)?|[A-Z]-[0-9]{1,2}(?:/[0-9]{1,2})?))*(?![A-Za-z0-9_])",
+      "flags": "gu",
+      "group": 0,
+      "note": "v4 (review L7), best effort, case-sensitive. Components: keyword + number (House 12, H No 5, Flat 3A, Plot 7, Apt 2, Street 5, St 9, Road 4, Lane 2, Block B, Sector F-7, Gali 4), number + capitalised words + street word (12 Elm Street, 221B Baker St, 5 Mall Road, 9 Park Avenue, 3 Kings Lane, 7 Noor Gali), Mohalla + 1-2 capitalised words; following components may also be a sector code (F-7/2), joined by \", \" or \" \". Not covered (accepted risk, see docs): city/area names on their own, lowercase keywords (house 12), addresses without a number, landmarks, spelled-out numbers."
+    },
+    {
       "id": "DOB",
       "type": "DOB",
-      "regex": "\\b(?:DOB|D\\.O\\.B\\.?|born(?:\\s+(?:on|in))?)\\s*[:-]?\\s*(\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}\\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?,?\\s+\\d{4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?\\s+\\d{1,2},?\\s+\\d{4}|\\d{4})(?!\\d)",
+      "regex": "(?<![A-Za-z0-9_])(?:DOB|D\\.O\\.B\\.?|date[ ]+of[ ]+birth|birth[ ]?date|birthday|b\\.|born)[ ]*(?:[:=#\\-][ ]*)?(?:(?:is|was|on|in)[ ]+)?(?:the[ ]+)?((?:[0-9]{1,2}[/.\\-][0-9]{1,2}[/.\\-][0-9]{2,4}|[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}|[0-9]{1,2}(?:st|nd|rd|th)?(?:[ ]+of)?[ ]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?,?[ ]+[0-9]{4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?[ ]+[0-9]{1,2}(?:st|nd|rd|th)?,?[ ]+[0-9]{4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?,?[ ]+[0-9]{4}|(?:1[89]|20)[0-9]{2}))(?![0-9])",
       "flags": "giu",
       "group": 1,
-      "note": "only the date (group 1) is replaced; the keyword DOB/born stays."
+      "note": "only the date (group 1) is replaced; the keyword stays. v4 (review M5): keywords DOB, D.O.B., date of birth, birth date, birthdate, birthday, b., born; separators \":\", \"=\", \"#\", \"-\", \"is\", \"was\", \"on\", \"in\", \"the\"; dates dd/mm/yyyy, dd.mm.yy, yyyy-mm-dd, 3rd (of) March(,) 1950, March 3(rd)(,) 1950, March 1950, and a bare year 1800-2099."
     },
     {
       "id": "ID_CNIC",
       "type": "ID",
-      "regex": "(?<![\\d-])\\d{5}-\\d{7}-\\d(?![\\d-])",
+      "regex": "(?<![0-9\\-])[0-9]{5}-[0-9]{7}-[0-9](?![0-9\\-])",
       "flags": "gu",
       "group": 0
     },
     {
       "id": "ID_KEYWORD",
       "type": "ID",
-      "regex": "\\b(?:MRN|MR\\s?No\\.?|Patient\\s?ID|Hospital\\s?(?:No\\.?|Number))\\s*[:#.]?\\s*([A-Z]{0,3}-?\\d[\\dA-Z-]{2,19})",
+      "regex": "(?<![A-Za-z0-9_])(?:MRN|MR[\\t\\n\\x0B\\f\\r ]?No\\.?|Patient[\\t\\n\\x0B\\f\\r ]?ID|Hospital[\\t\\n\\x0B\\f\\r ]?(?:No\\.?|Number))[\\t\\n\\x0B\\f\\r ]*[:#.]?[\\t\\n\\x0B\\f\\r ]*([A-Z]{0,3}-?[0-9][0-9A-Z\\-]{2,19})",
       "flags": "giu",
       "group": 1,
       "note": "only the identifier (group 1) is replaced; the keyword stays."
     },
     {
+      "id": "CARD",
+      "type": "CARD",
+      "regex": "(?<![0-9])(?:[0-9]{4}([ .\\-])[0-9]{4}\\1[0-9]{4}\\1[0-9]{1,4}(?:\\1[0-9]{1,3})?|[0-9]{4}([ .\\-])[0-9]{6}\\2[0-9]{4,5})(?![0-9])",
+      "flags": "gu",
+      "group": 0,
+      "accept": {
+        "minDigits": 13,
+        "maxDigits": 19,
+        "rejectIfEveryGroupIsTime": {
+          "minGroups": 2,
+          "groupRegex": "^(?:[01][0-9]|2[0-3])[0-5][0-9]$",
+          "note": "v4: split the match into maximal [0-9]+ groups; if there are at least minGroups groups and every group matches groupRegex (24-hour HHMM), the match is a list of times (Doses at 0800 1200 1600 2000) and is left unchanged."
+        },
+        "luhn": true
+      },
+      "note": "v4 (review M4): grouped payment card numbers (4-4-4-1..7 and 4-6-4/5, one consistent separator: space, dot or dash) that pass the Luhn check -> [CARD_n]. Chosen over ID_n so the token says what was removed without revealing it. A grouped number that fails Luhn is left for PHONE, whose overflow rule redacts it as ID. Contiguous 13-19 digit runs are redacted by ID_DIGITS as ID."
+    },
+    {
       "id": "PHONE",
       "type": "PHONE",
-      "regex": "(?<![\\w+])(?:\\+|\\()?\\d[\\d ().-]{5,}\\d(?!\\w)",
+      "regex": "(?<![A-Za-z0-9_+])(?:\\+|\\()?[0-9][0-9 ().\\-]{5,}[0-9](?![A-Za-z0-9_])",
       "flags": "gu",
       "group": 0,
       "accept": {
         "minDigits": 7,
         "maxDigits": 15,
+        "rejectIfEveryGroupIsTime": {
+          "minGroups": 2,
+          "groupRegex": "^(?:[01][0-9]|2[0-3])[0-5][0-9]$",
+          "note": "v4: split the match into maximal [0-9]+ groups; if there are at least minGroups groups and every group matches groupRegex (24-hour HHMM), the match is a list of times (Doses at 0800 1200 1600 2000) and is left unchanged."
+        },
         "requireOneOf": [
           "starts with '+'",
           "starts with '('",
@@ -92,27 +260,26 @@
           "first digit is 0"
         ],
         "rejectIfWholeMatch": [
-          "^\\d{4}-\\d{1,2}-\\d{1,2}$",
-          "^\\d{1,2}[.-]\\d{1,2}[.-]\\d{2,4}$"
-        ]
+          "^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$",
+          "^[0-9]{1,2}[.\\-][0-9]{1,2}[.\\-][0-9]{2,4}$"
+        ],
+        "overflow": {
+          "type": "ID",
+          "when": "digit count > maxDigits AND every maximal digit group after the first has at least 3 digits",
+          "note": "v4 (review M4): long grouped numbers (cards that fail Luhn, odd groupings, two phones separated only by a space) are redacted as ID. Lists of short readings (7.8 8.1 9.2 ..., 72 80 76 90 ...) have 1-2 digit groups and stay unchanged."
+        }
       },
-      "note": "A match that fails 'accept' is left unchanged (scanning continues after it). Bare digit runs without separators, '+', '(' or a leading 0 fall through to ID_DIGITS."
+      "note": "Accept order: digits < minDigits -> unchanged; rejectIfEveryGroupIsTime -> unchanged; digits > maxDigits -> overflow rule (ID or unchanged); rejectIfWholeMatch -> unchanged; requireOneOf -> PHONE. A match left unchanged is skipped (scanning continues after it). Bare digit runs without separators, '+', '(' or a leading 0 fall through to ID_DIGITS."
     },
     {
       "id": "ID_DIGITS",
       "type": "ID",
-      "regex": "(?<!\\d)\\d{6,}(?!\\d)",
+      "regex": "(?<![0-9])[0-9]{6,}(?![0-9])",
       "flags": "gu",
       "group": 0
     }
   ],
-  "neverRedact": "times (9:30, 9.30), doses and short numbers (2 tablets, 500 mg), blood pressure (120/80, 130/85), plain years and dates not after DOB/born, ISO dates (2026-12-03) and dotted/dashed short dates (03.12.2026).",
-  "restore": "replace every token present in the request mapping with its original; unknown tokens are left as-is. The mapping lives in memory only for the request.",
-  "delimiterGuard": {
-    "regex": "<\\s*/?\\s*(?:note|log)\\s*>",
-    "flags": "giu",
-    "replacement": "",
-    "appliesTo": "noteText inserted into the structure user template and log lines inserted between <log> and </log>; applied after redaction, before templating.",
-    "status": "CareRelay interpretation of 'delimited data tags' (14.1); not spelled out in 6.4. Pending Manager approval."
-  }
+  "neverRedact": "times (9:30, 9.30), doses and short numbers (2 tablets, 500 mg), blood pressure (120/80, 130/85), lists of short readings, plain years and dates not after a DOB keyword, ISO dates (2026-12-03) and dotted/dashed short dates (03.12.2026).",
+  "restore": "one left-to-right pass over tokenRegex|escapedTokenRegex: a token present in the request mapping -> its original; an escaped token (\uFF3BTYPE_n\uFF3D) -> the literal ASCII [TYPE_n] the user typed; unknown tokens are left as-is. The mapping lives in memory only for the request.",
+  "acceptedRisks": "Best-effort only, not detected (log in SECURITY.md): spelled-out or split identifiers (W-a-r-d 7, \"zero three zero zero ...\"), names not in the circle or Private words list (6.6 step 3 AI assist covers some), lowercase or numberless addresses and city names, lowercase IBANs, obfuscated emails with unusual TLDs written as \"x at y.tld\", other scripts' transliterations of a configured name."
 }
