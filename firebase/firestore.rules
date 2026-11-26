@@ -2,23 +2,77 @@ rules_version = '2';
 
 // CareRelay Firestore rules. Source: master guide 8.3 (reference implementation).
 // Changes vs 8.3 are syntax fixes or strict tightenings only (never weakening); each one is
-// marked "CHANGE vs 8.3" below. Tested by firebase/tests/rules (guide 15.2 matrix).
+// marked "CHANGE vs 8.3" below. Tested by firebase/tests/rules (guide 15.2 matrix + edge cases).
+// The exact batches clients must send are in docs/CLIENT_WRITE_CONTRACT.md.
 service cloud.firestore {
   match /databases/{db}/documents {
     function signedIn() { return request.auth != null; }
     function uid() { return request.auth.uid; }
     function memberPath(cid) { return /databases/$(db)/documents/circles/$(cid)/members/$(uid()); }
+    function circlePath(cid) { return /databases/$(db)/documents/circles/$(cid); }
     function isMember(cid) { return signedIn() && exists(memberPath(cid)); }
     function isOwner(cid) { return isMember(cid) && get(memberPath(cid)).data.role == 'owner'; }
     function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
     function onlyKeys(d, req, opt) { return d.keys().hasAll(req) && d.keys().hasOnly(req.concat(opt)); }
     function srcOk(s) { return s in ['on_device', 'cloud', 'none', 'seed']; }
 
+    // CHANGE vs 8.3 (tightening, review M8): circles are never hard-deleted. "Delete circle" writes
+    // a tombstone (deleted: true). live() is false for a tombstoned circle and errors (= deny) for a
+    // circle doc that does not exist, so orphaned children can never be read or written through a
+    // re-created or half-deleted circle.
+    function live(cid) { return !('deleted' in get(circlePath(cid)).data); }
+    // Reads of circle children: live circle, or the owner of a tombstoned circle (cleanup needs list).
+    function canRead(cid) { return isMember(cid) && (live(cid) || isOwner(cid)); }
+
     // CHANGE vs 8.3 (tightening): 8.2 says activeCircleId is "string <= 40 or absent".
     function userOk(d) {
       return onlyKeys(d, ['displayName', 'createdAt'], ['activeCircleId'])
         && str(d.displayName, 1, 40)
         && (!('activeCircleId' in d) || str(d.activeCircleId, 0, 40));
+    }
+
+    // CHANGE vs 8.3 (tightening, review L1): rules cannot loop, so each possible list index is
+    // checked explicitly; an index at or beyond size() is skipped (short-circuit ||).
+    // Written for the 1,000-expressions-per-operation limit (measured on the emulator: the first
+    // size()-based version did not fit 8 items + 4 followUps). A wrong type (non-map item,
+    // non-string field) makes keys()/matches() error, and an error denies the write. A missing
+    // key also errors on access, so hasOnly + reading all three fields = exactly these keys.
+    // '(?s).{lo,hi}' = a string of lo..hi characters ('(?s)' lets '.' match newlines too).
+    function itemOk(m) {
+      return m.keys().hasOnly(['kind', 'text', 'value'])
+        && m.kind.matches('med|symptom|meal|mood|vitals|activity|note')
+        && m.text.matches('(?s).{1,120}')
+        && m.value.matches('(?s).{0,120}');
+    }
+    function itemsOk(l) {
+      let n = l.size();
+      return l is list && n <= 8
+        && (n <= 0 || itemOk(l[0])) && (n <= 1 || itemOk(l[1]))
+        && (n <= 2 || itemOk(l[2])) && (n <= 3 || itemOk(l[3]))
+        && (n <= 4 || itemOk(l[4])) && (n <= 5 || itemOk(l[5]))
+        && (n <= 6 || itemOk(l[6])) && (n <= 7 || itemOk(l[7]));
+    }
+    // String lists: at most 4 / 5 / 8 elements, each a non-empty string of at most `re` chars.
+    function strs4(l, re) {
+      let n = l.size();
+      return l is list && n <= 4
+        && (n <= 0 || l[0].matches(re)) && (n <= 1 || l[1].matches(re))
+        && (n <= 2 || l[2].matches(re)) && (n <= 3 || l[3].matches(re));
+    }
+    function strs5(l, re) {
+      let n = l.size();
+      return l is list && n <= 5
+        && (n <= 0 || l[0].matches(re)) && (n <= 1 || l[1].matches(re))
+        && (n <= 2 || l[2].matches(re)) && (n <= 3 || l[3].matches(re))
+        && (n <= 4 || l[4].matches(re));
+    }
+    function strs8(l, re) {
+      let n = l.size();
+      return l is list && n <= 8
+        && (n <= 0 || l[0].matches(re)) && (n <= 1 || l[1].matches(re))
+        && (n <= 2 || l[2].matches(re)) && (n <= 3 || l[3].matches(re))
+        && (n <= 4 || l[4].matches(re)) && (n <= 5 || l[5].matches(re))
+        && (n <= 6 || l[6].matches(re)) && (n <= 7 || l[7].matches(re));
     }
 
     match /users/{u} {
@@ -38,6 +92,13 @@ service cloud.firestore {
           && onlyKeys(request.resource.data, ['circleId', 'name', 'role'], [])
           && request.resource.data.circleId == cid
           && str(request.resource.data.name, 1, 60)
+          // CHANGE vs 8.3 (tightening, review L4): mirror name is an owner-written value: the
+          // circle's current name, or the circleName on the invite this member joined with (lets the
+          // 8.4 join stay one batch; an invite made before a rename carries the old name). Owner
+          // member docs have no inviteCode, so for them only the circle name is accepted.
+          && ( request.resource.data.name == getAfter(circlePath(cid)).data.name
+               || request.resource.data.name
+                  == get(/databases/$(db)/documents/invites/$(getAfter(/databases/$(db)/documents/circles/$(cid)/members/$(u)).data.inviteCode)).data.circleName )
           && request.resource.data.role
              == getAfter(/databases/$(db)/documents/circles/$(cid)/members/$(u)).data.role;
         allow delete: if signedIn() && uid() == u;
@@ -48,18 +109,26 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if false;
       allow create: if isOwner(request.resource.data.circleId)
-        && onlyKeys(request.resource.data, ['circleId', 'createdBy', 'createdAt', 'expiresAt'], [])
+        // CHANGE vs 8.3 (tightening, review M8): no invites for a tombstoned circle.
+        && live(request.resource.data.circleId)
+        && onlyKeys(request.resource.data, ['circleId', 'circleName', 'createdBy', 'createdAt', 'expiresAt'], [])
+        // CHANGE vs 8.3 (tightening, review L4 / single-batch join): circleName is the circle's name
+        // at invite time, so the joiner can write the mirror in the same batch without reading the circle.
+        && request.resource.data.circleName == get(circlePath(request.resource.data.circleId)).data.name
         && request.resource.data.createdBy == uid()
         && request.resource.data.createdAt == request.time
         // CHANGE vs 8.3 (tightening): explicit type check and expiry must be in the future.
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt > request.time
         && request.resource.data.expiresAt <= request.time + duration.value(7, 'd')
-        && code.size() == 10;
+        && code.size() == 10
+        // CHANGE vs 8.3 (tightening, review L3): alphabet without I, L, O, 0, 1 (31 symbols).
+        && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$');
       allow delete: if signedIn() && resource.data.createdBy == uid();
     }
 
     match /circles/{cid} {
+      // Members can still get a tombstoned circle doc, so clients can show "circle deleted".
       allow get: if isMember(cid);
       allow list: if false;
       allow create: if signedIn()
@@ -72,11 +141,24 @@ service cloud.firestore {
         && request.resource.data.demo is bool
         && request.resource.data.schemaVersion == 1
         && existsAfter(/databases/$(db)/documents/circles/$(cid)/members/$(uid()));
-      allow update: if isOwner(cid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'recipientAlias'])
-        && str(request.resource.data.name, 1, 60)
-        && str(request.resource.data.recipientAlias, 1, 30);
-      allow delete: if isOwner(cid);
+      allow update: if isOwner(cid) && !('deleted' in resource.data) && (
+          // owner renames (8.3)
+          ( request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'recipientAlias'])
+            && str(request.resource.data.name, 1, 60)
+            && str(request.resource.data.recipientAlias, 1, 30) )
+          ||
+          // CHANGE vs 8.3 (tightening, review M8): "delete circle" = one-way tombstone. Name and
+          // alias are blanked (data minimisation); the doc stays so the id can never be re-created.
+          ( request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['deleted', 'deletedAt', 'name', 'recipientAlias'])
+            && request.resource.data.deleted == true
+            && request.resource.data.deletedAt == request.time
+            && request.resource.data.name == ''
+            && request.resource.data.recipientAlias == '' )
+        );
+      // CHANGE vs 8.3 (tightening, review M8): 8.3 allowed the owner to hard-delete; that left
+      // orphans and let anyone holding the id re-create the circle. Use the tombstone update.
+      allow delete: if false;
 
       // Declared before first use (guide 8.3 caveat).
       function validEntry(d) {
@@ -88,17 +170,26 @@ service cloud.firestore {
           && d.occurredAt is timestamp
           && d.occurredAt <= request.time + duration.value(5, 'm')
           && d.occurredAt >= request.time - duration.value(8, 'd')
-          && d.items is list && d.items.size() <= 8
-          && d.followUps is list && d.followUps.size() <= 4
+          // CHANGE vs 8.3 (tightening, review L1): element shape, enum and size per 6.3.
+          && itemsOk(d.items)
+          && strs4(d.followUps, '(?s).{1,120}')
           && d.redFlag is bool
           && srcOk(d.source)
           && str(d.modelVersion, 0, 80)
           && d.edited is bool
           && (!('rawNote' in d) || str(d.rawNote, 0, 1200));
       }
+      // CHANGE vs 8.3 (tightening, review L2): authorName is the author's member displayName.
+      // Exception: demo seed entries (5.2 F5) carry fictional persona names, so source 'seed' is
+      // only accepted in a demo circle, and only there is authorName free.
+      function authorOk(d) {
+        return d.source == 'seed'
+          ? get(circlePath(cid)).data.demo == true
+          : d.authorName == get(memberPath(cid)).data.displayName;
+      }
 
       match /members/{m} {
-        allow read: if isMember(cid);
+        allow read: if canRead(cid);
         // creator becomes owner in the same batch that creates the circle
         allow create: if signedIn() && m == uid() && (
             ( request.resource.data.role == 'owner'
@@ -109,19 +200,44 @@ service cloud.firestore {
             ( request.resource.data.role == 'member'
               && onlyKeys(request.resource.data, ['role', 'displayName', 'joinedAt', 'inviteCode'], [])
               && get(/databases/$(db)/documents/invites/$(request.resource.data.inviteCode)).data.circleId == cid
-              && get(/databases/$(db)/documents/invites/$(request.resource.data.inviteCode)).data.expiresAt > request.time )
+              && get(/databases/$(db)/documents/invites/$(request.resource.data.inviteCode)).data.expiresAt > request.time
+              // CHANGE vs 8.3 (tightening, review M7/M8): not banned, circle live.
+              && !exists(/databases/$(db)/documents/circles/$(cid)/bans/$(uid()))
+              && live(cid) )
           ) && str(request.resource.data.displayName, 1, 40)
             && request.resource.data.joinedAt == request.time;
         allow update: if false;
-        allow delete: if signedIn() && (m == uid() || isOwner(cid));
+        // CHANGE vs 8.3 (tightening, review M7): when the owner removes someone else from a live
+        // circle, the same batch must create circles/{cid}/bans/{m}. Leaving (self) is unchanged.
+        // !live() first: cleanup of a tombstoned circle needs no per-member ban lookup.
+        allow delete: if signedIn() && (
+            m == uid()
+            || ( isOwner(cid)
+                 && ( !live(cid) || existsAfter(/databases/$(db)/documents/circles/$(cid)/bans/$(m)) ) )
+          );
+      }
+
+      // CHANGE vs 8.3 (new, review M7): ban list. Owner only. Created in the same batch that
+      // removes the member (the member doc must not exist after the batch); deleted to un-ban.
+      match /bans/{b} {
+        allow read: if isOwner(cid);
+        allow create: if isOwner(cid) && live(cid)
+          && b != uid()
+          && onlyKeys(request.resource.data, ['bannedBy', 'createdAt'], [])
+          && request.resource.data.bannedBy == uid()
+          && request.resource.data.createdAt == request.time
+          && !existsAfter(/databases/$(db)/documents/circles/$(cid)/members/$(b));
+        allow update: if false;
+        allow delete: if isOwner(cid);
       }
 
       match /entries/{e} {
-        allow read: if isMember(cid);
-        allow create: if isMember(cid) && validEntry(request.resource.data)
+        allow read: if canRead(cid);
+        allow create: if isMember(cid) && live(cid) && validEntry(request.resource.data)
           && request.resource.data.authorUid == uid()
-          && request.resource.data.createdAt == request.time;
-        allow update: if isMember(cid) && resource.data.authorUid == uid()
+          && request.resource.data.createdAt == request.time
+          && authorOk(request.resource.data);
+        allow update: if isMember(cid) && live(cid) && resource.data.authorUid == uid()
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['items', 'followUps', 'redFlag', 'edited'])
           && validEntry(request.resource.data);
@@ -129,8 +245,8 @@ service cloud.firestore {
       }
 
       match /handoffs/{h} {
-        allow read: if isMember(cid);
-        allow create: if isMember(cid) && request.resource.data.authorUid == uid()
+        allow read: if canRead(cid);
+        allow create: if isMember(cid) && live(cid) && request.resource.data.authorUid == uid()
           && onlyKeys(request.resource.data,
                ['authorUid', 'createdAt', 'fromTime', 'toTime', 'text', 'source', 'modelVersion'], [])
           && request.resource.data.createdAt == request.time
@@ -139,23 +255,25 @@ service cloud.firestore {
           // CHANGE vs 8.3 (tightening): type/size checks so no unbounded fields (A05).
           && request.resource.data.fromTime is timestamp
           && request.resource.data.toTime is timestamp
+          // CHANGE vs 8.3 (tightening, review L5): ordered window, not in the future.
+          && request.resource.data.fromTime <= request.resource.data.toTime
+          && request.resource.data.toTime <= request.time + duration.value(5, 'm')
           && str(request.resource.data.modelVersion, 0, 80);
         allow delete: if isMember(cid) && (resource.data.authorUid == uid() || isOwner(cid));
       }
 
       match /digests/{d} {
-        allow read: if isMember(cid);
-        allow create: if isMember(cid) && request.resource.data.authorUid == uid()
+        allow read: if canRead(cid);
+        allow create: if isMember(cid) && live(cid) && request.resource.data.authorUid == uid()
           && onlyKeys(request.resource.data,
                ['authorUid', 'createdAt', 'weekStart', 'summary', 'patterns', 'doctorQuestions',
                 'partial', 'source', 'modelVersion'], [])
           && request.resource.data.createdAt == request.time
           && str(request.resource.data.summary, 1, 600)
-          // CHANGE vs 8.3 (tightening): "is list" / "is bool" / timestamp / size checks per 8.2.
-          && request.resource.data.patterns is list
-          && request.resource.data.patterns.size() <= 5
-          && request.resource.data.doctorQuestions is list
-          && request.resource.data.doctorQuestions.size() <= 8
+          // CHANGE vs 8.3 (tightening): "is list" / "is bool" / timestamp / size checks per 8.2;
+          // review L1: every element a non-empty string <= 300 chars.
+          && strs5(request.resource.data.patterns, '(?s).{1,300}')
+          && strs8(request.resource.data.doctorQuestions, '(?s).{1,300}')
           && request.resource.data.partial is bool
           && request.resource.data.weekStart is timestamp
           && str(request.resource.data.modelVersion, 0, 80)

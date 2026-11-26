@@ -1,4 +1,4 @@
-// Guide 15.2: 8 collections x 5 actors x 5 ops, generated programmatically.
+// Guide 15.2: 8 collections (+ bans, added for review M7) x 5 actors x 5 ops, generated programmatically.
 // Expected allow/deny comes from the "Who" column of guide 8.2.
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
@@ -17,6 +17,7 @@ import {
 import {
   ACTORS,
   ANON,
+  BANNED,
   C1,
   DAY,
   INVITE,
@@ -81,8 +82,9 @@ const MATRIX: Record<string, CollectionSpec> = {
     create: {
       allow: ['owner'],
       run: (f, uid) =>
-        setDoc(doc(f, 'invites/NEWCODE234'), {
+        setDoc(doc(f, 'invites/NEWCDE2345'), {
           circleId: C1,
+          circleName: 'Smith family',
           createdBy: uid,
           createdAt: serverTimestamp(),
           expiresAt: ts(6 * DAY),
@@ -112,7 +114,8 @@ const MATRIX: Record<string, CollectionSpec> = {
       },
     },
     update: { allow: ['owner'], run: (f) => updateDoc(doc(f, `circles/${C1}`), { name: 'Smith-Khan family' }) },
-    delete: { allow: ['owner'], run: (f) => deleteDoc(doc(f, `circles/${C1}`)) },
+    // M8: hard delete is denied for everyone; "delete circle" is the owner's tombstone update.
+    delete: { allow: [], run: (f) => deleteDoc(doc(f, `circles/${C1}`)) },
   },
   // circles/{c1}/members/{m}: members read; self-create via a valid invite; never update;
   // self or owner delete. Target for get/update/delete is bob's member doc.
@@ -134,7 +137,32 @@ const MATRIX: Record<string, CollectionSpec> = {
       allow: [],
       run: (f) => updateDoc(doc(f, `circles/${C1}/members/${MEMBER}`), { displayName: 'Bobby' }),
     },
-    delete: { allow: CIRCLE_MEMBERS, run: (f) => deleteDoc(doc(f, `circles/${C1}/members/${MEMBER}`)) },
+    // self leaves with a plain delete; the owner removes with delete + ban in one batch (M7)
+    delete: {
+      allow: CIRCLE_MEMBERS,
+      run: (f, uid) => {
+        if (uid !== OWNER) return deleteDoc(doc(f, `circles/${C1}/members/${MEMBER}`));
+        const b = writeBatch(f);
+        b.delete(doc(f, `circles/${C1}/members/${MEMBER}`));
+        b.set(doc(f, `circles/${C1}/bans/${MEMBER}`), { bannedBy: uid, createdAt: serverTimestamp() });
+        return b.commit();
+      },
+    },
+  },
+  // circles/{c1}/bans/{uid} (M7): owner only for every op except update (never).
+  bans: {
+    get: { allow: ['owner'], run: (f) => getDoc(doc(f, `circles/${C1}/bans/${BANNED}`)) },
+    list: { allow: ['owner'], run: (f) => getDocs(collection(f, `circles/${C1}/bans`)) },
+    create: {
+      allow: ['owner'],
+      run: (f, uid) =>
+        setDoc(doc(f, `circles/${C1}/bans/gina`), { bannedBy: uid, createdAt: serverTimestamp() }),
+    },
+    update: {
+      allow: [],
+      run: (f) => updateDoc(doc(f, `circles/${C1}/bans/${BANNED}`), { createdAt: serverTimestamp() }),
+    },
+    delete: { allow: ['owner'], run: (f) => deleteDoc(doc(f, `circles/${C1}/bans/${BANNED}`)) },
   },
   // entries: members read; members create own; author updates allowed fields; author or owner deletes
   entries: {
@@ -194,11 +222,11 @@ beforeEach(async () => {
   await seed(env);
 });
 
-// Sanity: the generated matrix must have exactly 8 x 5 x 5 = 200 cases.
+// Sanity: the generated matrix must have exactly 9 x 5 x 5 = 225 cases.
 const cases = Object.entries(MATRIX).flatMap(([col, spec]) =>
   OPS.flatMap((op) => ACTORS.map((a) => ({ col, op, actor: a, spec: spec[op] }))),
 );
-if (cases.length !== 200) throw new Error(`matrix has ${cases.length} cases, expected 200`);
+if (cases.length !== 225) throw new Error(`matrix has ${cases.length} cases, expected 225`);
 
 describe('RULES matrix (15.2)', () => {
   for (const col of Object.keys(MATRIX)) {

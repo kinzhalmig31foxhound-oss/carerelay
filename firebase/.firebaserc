@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "demo-carerelay"
+    "default": "demo-carerelay",
+    "dev": "carerelay-dev-38729",
+    "prod": "carerelay-hybrid-38729"
   }
 }

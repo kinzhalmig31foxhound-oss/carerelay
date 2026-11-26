@@ -75,6 +75,7 @@ const newDigest = (f: Firestore, over: object = {}, uid = MEMBER) =>
 const newInvite = (f: Firestore, code: string, over: object = {}) =>
   setDoc(doc(f, `invites/${code}`), {
     circleId: C1,
+    circleName: 'Smith family',
     createdBy: OWNER,
     createdAt: SV(),
     expiresAt: ts(6 * DAY),
@@ -95,7 +96,8 @@ const createCircle = (
 ) => {
   const cid = o.cid ?? 'cnew';
   const b = writeBatch(f);
-  b.set(doc(f, `circles/${cid}`), { ...circleDoc(o.createdBy ?? uid), createdAt: SV(), ...(o.circle ?? {}) });
+  const circle: Record<string, unknown> = { ...circleDoc(o.createdBy ?? uid), createdAt: SV(), ...(o.circle ?? {}) };
+  b.set(doc(f, `circles/${cid}`), circle);
   if (o.member !== null)
     b.set(doc(f, `circles/${cid}/members/${uid}`), {
       role: 'owner',
@@ -106,10 +108,17 @@ const createCircle = (
   if (o.mirror !== null)
     b.set(doc(f, `users/${uid}/memberships/${cid}`), {
       circleId: cid,
-      name: 'Smith family',
+      name: circle.name, // L4: mirror name must equal the circle name
       role: 'owner',
       ...(o.mirror ?? {}),
     });
+  return b.commit();
+};
+
+const removeAndBan = (f: Firestore, who: string, cid = C1, by = OWNER) => {
+  const b = writeBatch(f);
+  b.delete(doc(f, `circles/${cid}/members/${who}`));
+  b.set(doc(f, `circles/${cid}/bans/${who}`), { bannedBy: by, createdAt: SV() });
   return b.commit();
 };
 
@@ -202,7 +211,7 @@ const CASES: Case[] = [
   { id: 'JOIN-16 member self-promotes via update', as: MEMBER, expect: 'deny', run: (f) => updateDoc(doc(f, `circles/${C1}/members/${MEMBER}`), { role: 'owner' }) },
   { id: 'JOIN-17 member overwrites own doc as owner (set)', as: MEMBER, expect: 'deny', run: (f) => setDoc(doc(f, `circles/${C1}/members/${MEMBER}`), { role: 'owner', displayName: 'Bob', joinedAt: SV() }) },
   { id: 'JOIN-18 member removes another member', as: MEMBER, expect: 'deny', run: (f) => deleteDoc(doc(f, `circles/${C1}/members/${MEMBER2}`)) },
-  { id: 'JOIN-19 owner removes a member', as: OWNER, expect: 'allow', run: (f) => deleteDoc(doc(f, `circles/${C1}/members/${MEMBER2}`)) },
+  { id: 'JOIN-19 owner removes a member (delete + ban batch, M7)', as: OWNER, expect: 'allow', run: (f) => removeAndBan(f, MEMBER2) },
   { id: 'JOIN-20 other circle owner removes c1 member', as: OTHER, expect: 'deny', run: (f) => deleteDoc(doc(f, `circles/${C1}/members/${MEMBER2}`)) },
   { id: 'JOIN-21 owner-branch member doc for c2 (exists) by non-member', as: NONMEMBER, expect: 'deny', run: (f) => setDoc(doc(f, `circles/${C2}/members/${NONMEMBER}`), { role: 'owner', displayName: 'Carol', joinedAt: SV() }) },
   { id: 'JOIN-22 owner-branch member doc for a circle that does not exist', as: NONMEMBER, expect: 'deny', run: (f) => setDoc(doc(f, `circles/ghost/members/${NONMEMBER}`), { role: 'owner', displayName: 'Carol', joinedAt: SV() }) },
@@ -225,7 +234,7 @@ const CASES: Case[] = [
   { id: 'ENT-13 redFlag wrong type', as: MEMBER, expect: 'deny', run: (f) => newEntry(f, entry({ redFlag: 'true' })) },
   { id: 'ENT-14 edited wrong type', as: MEMBER, expect: 'deny', run: (f) => newEntry(f, entry({ edited: 0 })) },
   { id: 'ENT-15 source not in enum', as: MEMBER, expect: 'deny', run: (f) => newEntry(f, entry({ source: 'gpt' })) },
-  { id: 'ENT-16 source seed', as: MEMBER, expect: 'allow', run: (f) => newEntry(f, entry({ source: 'seed' })) },
+  { id: 'ENT-16 source seed in a non-demo circle (L2: seed only in demo circles)', as: MEMBER, expect: 'deny', run: (f) => newEntry(f, entry({ source: 'seed' })) },
   { id: 'ENT-17 authorName 41 chars', as: MEMBER, expect: 'deny', run: (f) => newEntry(f, entry({ authorName: s(41) })) },
   { id: 'ENT-18 authorName empty', as: MEMBER, expect: 'deny', run: (f) => newEntry(f, entry({ authorName: '' })) },
   { id: 'ENT-19 modelVersion 81 chars', as: MEMBER, expect: 'deny', run: (f) => newEntry(f, entry({ modelVersion: s(81) })) },
@@ -287,7 +296,7 @@ const CASES: Case[] = [
   { id: 'X-06 unknown top-level collection read', as: OWNER, expect: 'deny', run: (f) => getDocs(collection(f, 'admin')) },
   { id: 'X-07 unknown top-level collection write', as: OWNER, expect: 'deny', run: (f) => setDoc(doc(f, 'admin/x'), { a: 1 }) },
   { id: 'X-08 unknown circle subcollection write', as: OWNER, expect: 'deny', run: (f) => setDoc(doc(f, `circles/${C1}/secrets/x`), { a: 1 }) },
-  { id: 'X-09 owner deletes circle', as: OWNER, expect: 'allow', run: (f) => deleteDoc(doc(f, `circles/${C1}`)) },
+  { id: 'X-09 owner hard-deletes circle (M8: denied, use tombstone)', as: OWNER, expect: 'deny', run: (f) => deleteDoc(doc(f, `circles/${C1}`)) },
 ];
 
 let env: RulesTestEnvironment;

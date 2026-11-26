@@ -13,6 +13,25 @@ const fail = (m) => { console.error('FAIL ' + m); failed++; };
 const fb = read('firebase.json');
 for (const k of ['hosting', 'firestore', 'remoteconfig', 'emulators']) if (!fb[k]) fail(`firebase.json missing ${k}`);
 console.log('firebase.json parses');
+
+// L10 (REVIEW-P1): Cache-Control rules are exactly these disjoint globs. The one-year immutable cache
+// applies only to /assets (Vite-hashed names); top-level public/ files get 1 h; the app shell
+// ("/", "/index.html", and dot-less SPA routes, matched on the request path before the rewrite) gets
+// no-cache. Hosting does not document which value wins when two rules set the same header, so no
+// path class may be matched by two Cache-Control rules.
+const CACHE_RULES = {
+  '/assets/**/*.*': 'public, max-age=31536000, immutable',
+  '/*.@(svg|png|ico|txt|webmanifest|json|xml)': 'public, max-age=3600',
+  '/': 'no-cache',
+  '/index.html': 'no-cache',
+  '**/!(*.*)': 'no-cache',
+};
+const cacheRules = (fb.hosting?.headers ?? []).flatMap((h) =>
+  h.headers.filter((x) => x.key.toLowerCase() === 'cache-control').map((x) => [h.source ?? `regex:${h.regex}`, x.value]),
+);
+if (JSON.stringify(Object.fromEntries(cacheRules)) !== JSON.stringify(CACHE_RULES) || cacheRules.length !== 5)
+  fail(`Cache-Control rules differ from the L10 set: ${JSON.stringify(cacheRules)}`);
+else console.log('Cache-Control rules match the L10 set (5 disjoint globs)');
 read('firestore.indexes.json');
 console.log('firestore.indexes.json parses');
 

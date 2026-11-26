@@ -43,8 +43,12 @@ export const ACTORS: ReadonlyArray<{ name: ActorName; uid: string | null }> = [
   { name: 'other user', uid: OTHER },
 ];
 
+export const BANNED = 'frank'; // removed from c1 by the owner and banned (M7)
+export const DEMO = 'judge'; // anonymous demo user, owner of demo circle c3 (5.2 F5)
+
 export const C1 = 'c1';
 export const C2 = 'c2';
+export const C3 = 'c3'; // demo: true circle owned by DEMO
 export const INVITE = 'ABCDEFGHJK'; // valid invite to c1, 10 chars
 export const INVITE_EXPIRED = 'EXPIRED001'; // expired invite to c1
 export const INVITE_C2 = 'CIRCLE2INV'; // valid invite to c2 (wrong circle for c1)
@@ -68,9 +72,17 @@ export const circleDoc = (createdBy: string) => ({
   demo: false,
   schemaVersion: 1,
 });
+// Member displayNames as seeded below; entry authorName must equal the author's displayName (L2).
+export const NAMES: Record<string, string> = {
+  [OWNER]: 'Alice',
+  [MEMBER]: 'Bob',
+  [MEMBER2]: 'Erin',
+  [OTHER]: 'Dave',
+  [DEMO]: 'Judge',
+};
 export const entryDoc = (authorUid: string) => ({
   authorUid,
-  authorName: 'Bob',
+  authorName: NAMES[authorUid] ?? 'Someone',
   occurredAt: ts(-HOUR),
   items: [{ kind: 'med', text: 'Took metformin', value: '500 mg' }],
   followUps: ['Refill metformin by Friday'],
@@ -118,13 +130,16 @@ export async function seed(env: RulesTestEnvironment): Promise<void> {
       w(`circles/${C1}/members/${MEMBER2}`, { role: 'member', displayName: 'Erin', joinedAt: now, inviteCode: INVITE }),
       w(`circles/${C2}`, { ...circleDoc(OTHER), name: 'Jones family', createdAt: now }),
       w(`circles/${C2}/members/${OTHER}`, { role: 'owner', displayName: 'Dave', joinedAt: now }),
-      w(`invites/${INVITE}`, { circleId: C1, createdBy: OWNER, createdAt: now, expiresAt: ts(6 * DAY) }),
-      w(`invites/${INVITE_EXPIRED}`, { circleId: C1, createdBy: OWNER, createdAt: ts(-8 * DAY), expiresAt: ts(-HOUR) }),
-      w(`invites/${INVITE_C2}`, { circleId: C2, createdBy: OTHER, createdAt: now, expiresAt: ts(6 * DAY) }),
+      w(`invites/${INVITE}`, { circleId: C1, circleName: 'Smith family', createdBy: OWNER, createdAt: now, expiresAt: ts(6 * DAY) }),
+      w(`invites/${INVITE_EXPIRED}`, { circleId: C1, circleName: 'Smith family', createdBy: OWNER, createdAt: ts(-8 * DAY), expiresAt: ts(-HOUR) }),
+      w(`invites/${INVITE_C2}`, { circleId: C2, circleName: 'Jones family', createdBy: OTHER, createdAt: now, expiresAt: ts(6 * DAY) }),
       w(`circles/${C1}/entries/e1`, { ...entryDoc(MEMBER), createdAt: now }),
       w(`circles/${C1}/handoffs/h1`, { ...handoffDoc(MEMBER), createdAt: now }),
       w(`circles/${C1}/digests/d1`, { ...digestDoc(MEMBER), createdAt: now }),
       w(`circles/${C2}/entries/e2`, { ...entryDoc(OTHER), createdAt: now }),
+      w(`circles/${C1}/bans/${BANNED}`, { bannedBy: OWNER, createdAt: now }),
+      w(`circles/${C3}`, { ...circleDoc(DEMO), name: 'Demo -- Grandpa Joe (fictional)', recipientAlias: 'Grandpa Joe', demo: true, createdAt: now }),
+      w(`circles/${C3}/members/${DEMO}`, { role: 'owner', displayName: 'Judge', joinedAt: now }),
     ]);
   });
 }
