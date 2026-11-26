@@ -125,3 +125,11 @@ condition = "AND"
 paths = ['''(?:^|[/\\])docs[/\\]OWNER_CONSOLE_STEPS\.md$''']
 regexTarget = "line"
 regexes = ['''AppCheck debug token: "123a4567-b89c-\.\.\."''']
+
+[[allowlists]]
+description = "Security review prose that describes the service-account rule itself (no key material); exact line shape only"
+targetRules = ["carerelay-gcp-service-account-json"]
+condition = "AND"
+paths = ['''(?:^|[/\\])docs[/\\]security[/\\]REVIEW-P1\.md$''']
+regexTarget = "line"
+regexes = ['''- Service-account JSON: `"type": "service_account"`, `private_key_id`, and file name\.''']
