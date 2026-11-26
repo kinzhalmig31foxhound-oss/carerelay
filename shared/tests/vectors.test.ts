@@ -74,7 +74,7 @@ describe("red-flag cases (6.7)", () => {
 });
 
 describe("Manager decisions (shared VERSION 2, still in force)", () => {
-  it("VERSION is 5 (v5: empty-note placeholder, digest/followUp length rules)", () => expect(readJson("VERSION")).toBe(5));
+  it("VERSION is 6 (v5: empty-note placeholder, digest/followUp length rules; v6: P1 retest N1-N10)", () => expect(readJson("VERSION")).toBe(6));
   it("v5: validationRules state the empty-note placeholder and the Firestore length rules; IX01 covers it", () => {
     const vr = injection.validationRules;
     expect(vr.emptyItems).toContain('if that clip is empty after trim, text = "(empty note)"');

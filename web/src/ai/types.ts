@@ -57,12 +57,33 @@ export interface RedactionContext {
 /** Token -> original. Lives in memory only for one request (6.6 step 4). */
 export type TokenMapping = Record<string, string>;
 
+/** Why the Redaction Shield refused an input (shared/redaction/rules.json failClosed). */
+export type BlockedReason = 'input-too-long' | 'delimiter-nesting' | 'internal-error';
+
 export interface RedactionResult {
-  /** Redacted text (after invisible-character stripping). */
+  /** Redacted text (after preprocessing). Empty when blocked. */
   text: string;
   /** Number of occurrences replaced (all types). */
   redactions: number;
   mapping: TokenMapping;
+  /**
+   * Fail closed (rules.json failClosed): true when the input was over the cap, had too
+   * deeply nested delimiter tags, or the engine failed. Then text is "" and NOTHING derived
+   * from the input may be sent to the cloud (use on-device or the 6.8 fallback instead).
+   */
+  blocked: boolean;
+  /** Present only when blocked. */
+  blockedReason?: BlockedReason;
+}
+
+/** redactAll(): one shared mapping and numbering for several texts (e.g. compaction lines). */
+export interface RedactionManyResult {
+  /** One redacted text per input, same order. All "" when blocked. */
+  texts: string[];
+  redactions: number;
+  mapping: TokenMapping;
+  blocked: boolean;
+  blockedReason?: BlockedReason;
 }
 
 export interface RedFlagResult {

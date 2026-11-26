@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "spec": "MASTER_GUIDE 6.6 + shared/redaction/rules.json (v4). redact(input, context) -> { text, redactions, mapping }. 'context' defaults to defaultContext. mapping is token -> original (names: configured spelling after preprocess). 'cases' (exactly 40) are the 6.1 count; 'extraCases' are the security-review P1 additions (H1, M1-M6, L6-L8) and are equally binding. Strings use \\uXXXX escapes for every non-ASCII character.",
+  "version": 3,
+  "spec": "MASTER_GUIDE 6.6 + shared/redaction/rules.json (v5). redact(input, context) -> { text, redactions, mapping, blocked }. 'context' defaults to defaultContext. mapping is token -> original (names: configured spelling after preprocess). 'blocked' defaults to false when a case does not list it. 'cases' (exactly 40) are the 6.1 count; 'extraCases' are the security-review P1 (H1, M1-M6, L6-L8; RX01-RX76) and P1-retest (RX77+: retest probe strings, N1, N4, N5, N7, N8, N10) additions and are equally binding. 'blockedCases' build their input as the concatenation of (prefix + unit repeated count) over generate.parts (or generate itself) and check the fail-closed cap (rules.json limits/failClosed); textEqualsInput means expected text = the generated input. 'multiCases' run redactAll(inputs) with one shared mapping. 'adversarial' lists the 10k-character inputs every engine runs every regex on (timing and JVM stack). Strings use \\uXXXX escapes for every non-ASCII character.",
   "defaultContext": {
     "recipientAlias": "Joe",
     "memberNames": [
@@ -1536,6 +1536,2200 @@
         "redactions": 0,
         "mapping": {}
       }
+    },
+    {
+      "id": "RX77",
+      "covers": "H1 retest: Urdu digit phone",
+      "input": "Call \u06F0\u06F3\u06F0\u06F0-\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7",
+      "expected": {
+        "text": "Call [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300-1234567"
+        }
+      }
+    },
+    {
+      "id": "RX78",
+      "covers": "H1 retest: Arabic-Indic CNIC",
+      "input": "CNIC \u0663\u0665\u0662\u0660\u0662-\u0661\u0662\u0663\u0664\u0665\u0666\u0667-\u0661",
+      "expected": {
+        "text": "CNIC [ID_1]",
+        "redactions": 1,
+        "mapping": {
+          "[ID_1]": "35202-1234567-1"
+        }
+      }
+    },
+    {
+      "id": "RX79",
+      "covers": "H1 retest: Devanagari phone",
+      "input": "Call \u0966\u0969\u0966\u0966-\u0967\u0968\u0969\u096A\u096B\u096C\u096D",
+      "expected": {
+        "text": "Call [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300-1234567"
+        }
+      }
+    },
+    {
+      "id": "RX80",
+      "covers": "H1 retest: math bold digits (supplementary)",
+      "input": "Call \uD835\uDFCE\uD835\uDFD1\uD835\uDFCE\uD835\uDFCE-\uD835\uDFCF\uD835\uDFD0\uD835\uDFD1\uD835\uDFD2\uD835\uDFD3\uD835\uDFD4\uD835\uDFD5",
+      "expected": {
+        "text": "Call [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300-1234567"
+        }
+      }
+    },
+    {
+      "id": "RX81",
+      "covers": "H1 retest: Urdu digit DOB",
+      "input": "DOB \u06F1\u06F2/\u06F0\u06F3/\u06F1\u06F9\u06F4\u06F8",
+      "expected": {
+        "text": "DOB [DOB_1]",
+        "redactions": 1,
+        "mapping": {
+          "[DOB_1]": "12/03/1948"
+        }
+      }
+    },
+    {
+      "id": "RX82",
+      "covers": "M1 retest: LRM inside a name",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma\u200Eya came",
+      "expected": {
+        "text": "[PERSON_2] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX83",
+      "covers": "M1 retest: LRO inside a name",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma\u202Dya came",
+      "expected": {
+        "text": "[PERSON_2] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX84",
+      "covers": "M1 retest: CGJ inside a name",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma\u034Fya came",
+      "expected": {
+        "text": "[PERSON_2] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX85",
+      "covers": "M1 retest: tag characters inside a name",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma\uDB40\uDC49\uDB40\uDC4A\uDB40\uDC4B\uDB40\uDC4C\uDB40\uDC4D\uDB40\uDC4Eya came",
+      "expected": {
+        "text": "[PERSON_2] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX86",
+      "covers": "M1 retest: Hangul filler inside a name",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma\u3164ya came",
+      "expected": {
+        "text": "[PERSON_2] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX87",
+      "covers": "M1 retest: ZWNJ inside a name",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma\u200Cya came",
+      "expected": {
+        "text": "[PERSON_2] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX88",
+      "covers": "M1 retest: musical symbol format char U+1D173",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma\uD834\uDD73ya came",
+      "expected": {
+        "text": "[PERSON_2] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX89",
+      "covers": "M1 retest: Mongolian vowel separator U+180E",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma\u180Eya came",
+      "expected": {
+        "text": "[PERSON_2] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX90",
+      "covers": "M2 retest: NFD text",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Jose\u0301 visited",
+      "expected": {
+        "text": "[PERSON_4] visited",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_4]": "Jos\u00E9"
+        }
+      }
+    },
+    {
+      "id": "RX91",
+      "covers": "M2 retest: NFD upper-case text",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "JOSE\u0301 visited",
+      "expected": {
+        "text": "[PERSON_4] visited",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_4]": "Jos\u00E9"
+        }
+      }
+    },
+    {
+      "id": "RX92",
+      "covers": "M3 retest: tag with attribute",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "<note id=1>x",
+      "expected": {
+        "text": "x",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX93",
+      "covers": "M3 retest: fullwidth tag",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "\uFF1C/note\uFF1Ex",
+      "expected": {
+        "text": "x",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX94",
+      "covers": "M3 retest: small-form tag",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "\uFE64/note\uFE65x",
+      "expected": {
+        "text": "x",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX95",
+      "covers": "M3 retest: non-note tag splitting a name is neutralised, not removed",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma<b>ya",
+      "expected": {
+        "text": "Ma\u2039b\u203Aya",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX96",
+      "covers": "M3 retest: long s is not t",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "</no\u017Fe>x",
+      "expected": {
+        "text": "\u2039/no\u017Fe\u203Ax",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX97",
+      "covers": "M4 retest: Amex grouping",
+      "input": "Card 3782 822463 10005 paid",
+      "expected": {
+        "text": "Card [CARD_1] paid",
+        "redactions": 1,
+        "mapping": {
+          "[CARD_1]": "3782 822463 10005"
+        }
+      }
+    },
+    {
+      "id": "RX98",
+      "covers": "M4 retest: non-Luhn grouped 16 digits",
+      "input": "Card 4111 1111 1111 1112 paid",
+      "expected": {
+        "text": "Card [ID_1] paid",
+        "redactions": 1,
+        "mapping": {
+          "[ID_1]": "4111 1111 1111 1112"
+        }
+      }
+    },
+    {
+      "id": "RX99",
+      "covers": "M4 retest: spaced PK IBAN",
+      "input": "IBAN PK36 SCBL 0000 0011 2345 6702",
+      "expected": {
+        "text": "IBAN [IBAN_1]",
+        "redactions": 1,
+        "mapping": {
+          "[IBAN_1]": "PK36 SCBL 0000 0011 2345 6702"
+        }
+      }
+    },
+    {
+      "id": "RX100",
+      "covers": "M4 retest: GB IBAN at text start",
+      "input": "GB29 NWBK 6016 1331 9268 19",
+      "expected": {
+        "text": "[IBAN_1]",
+        "redactions": 1,
+        "mapping": {
+          "[IBAN_1]": "GB29 NWBK 6016 1331 9268 19"
+        }
+      }
+    },
+    {
+      "id": "RX101",
+      "covers": "M4 retest: lower-case IBAN (account digits redacted, codes left)",
+      "input": "iban pk36 scbl 0000 0011 2345 6702",
+      "expected": {
+        "text": "iban pk36 scbl [ID_1]",
+        "redactions": 1,
+        "mapping": {
+          "[ID_1]": "0000 0011 2345 6702"
+        }
+      }
+    },
+    {
+      "id": "RX102",
+      "covers": "M5 retest: born on the 3rd of March, 1948",
+      "input": "born on the 3rd of March, 1948",
+      "expected": {
+        "text": "born on the [DOB_1]",
+        "redactions": 1,
+        "mapping": {
+          "[DOB_1]": "3rd of March, 1948"
+        }
+      }
+    },
+    {
+      "id": "RX103",
+      "covers": "M5 retest: dob: 12-03-48",
+      "input": "dob: 12-03-48",
+      "expected": {
+        "text": "dob: [DOB_1]",
+        "redactions": 1,
+        "mapping": {
+          "[DOB_1]": "12-03-48"
+        }
+      }
+    },
+    {
+      "id": "RX104",
+      "covers": "M5 retest: d.o.b 12/3/1948",
+      "input": "d.o.b 12/3/1948",
+      "expected": {
+        "text": "d.o.b [DOB_1]",
+        "redactions": 1,
+        "mapping": {
+          "[DOB_1]": "12/3/1948"
+        }
+      }
+    },
+    {
+      "id": "RX105",
+      "covers": "M6 retest: NBSP in Aunt Rosa",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Aunt\u00A0Rosa came",
+      "expected": {
+        "text": "[PERSON_3] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_3]": "Aunt Rosa"
+        }
+      }
+    },
+    {
+      "id": "RX106",
+      "covers": "M6 retest: narrow NBSP in Aunt Rosa",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Aunt\u202FRosa came",
+      "expected": {
+        "text": "[PERSON_3] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_3]": "Aunt Rosa"
+        }
+      }
+    },
+    {
+      "id": "RX107",
+      "covers": "M6 retest: ideographic space in Aunt Rosa",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Aunt\u3000Rosa came",
+      "expected": {
+        "text": "[PERSON_3] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_3]": "Aunt Rosa"
+        }
+      }
+    },
+    {
+      "id": "RX108",
+      "covers": "M6 retest: TAB in Aunt Rosa",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Aunt\tRosa came",
+      "expected": {
+        "text": "[PERSON_3] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_3]": "Aunt Rosa"
+        }
+      }
+    },
+    {
+      "id": "RX109",
+      "covers": "M6 retest: LF in Aunt Rosa",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Aunt\nRosa came",
+      "expected": {
+        "text": "[PERSON_3] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_3]": "Aunt Rosa"
+        }
+      }
+    },
+    {
+      "id": "RX110",
+      "covers": "M6 retest: lower/upper accented name",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "\u00E9lodie came, \u00C9LODIE left",
+      "expected": {
+        "text": "[PERSON_5] came, [PERSON_5] left",
+        "redactions": 2,
+        "mapping": {
+          "[PERSON_5]": "\u00C9lodie"
+        }
+      }
+    },
+    {
+      "id": "RX111",
+      "covers": "L7 retest: obfuscated email",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "maya at example dot com",
+      "expected": {
+        "text": "[EMAIL_1]",
+        "redactions": 1,
+        "mapping": {
+          "[EMAIL_1]": "maya at example dot com"
+        }
+      }
+    },
+    {
+      "id": "RX112",
+      "covers": "L7 retest: IDN email",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "maya@ex\u00E4mple.pk",
+      "expected": {
+        "text": "[EMAIL_1]",
+        "redactions": 1,
+        "mapping": {
+          "[EMAIL_1]": "maya@ex\u00E4mple.pk"
+        }
+      }
+    },
+    {
+      "id": "RX113",
+      "covers": "L7 retest: bare domain with path",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "portal.example.com/joe/123",
+      "expected": {
+        "text": "[URL_1]",
+        "redactions": 1,
+        "mapping": {
+          "[URL_1]": "portal.example.com/joe/123"
+        }
+      }
+    },
+    {
+      "id": "RX114",
+      "covers": "L7 retest (accepted risk): lower-case address stays",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "house 12 street 5",
+      "expected": {
+        "text": "house 12 street 5",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX115",
+      "covers": "L7 retest (accepted risk): lower-case street stays",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "lives at 12 elm street",
+      "expected": {
+        "text": "lives at 12 elm street",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX116",
+      "covers": "N1: phone followed by short numbers",
+      "input": "Call 0300 123 4567 10 20 30",
+      "expected": {
+        "text": "Call [PHONE_1] 10 20 30",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300 123 4567"
+        }
+      }
+    },
+    {
+      "id": "RX117",
+      "covers": "N1: international phone followed by short numbers",
+      "input": "Call +92 300 123 4567 10 20",
+      "expected": {
+        "text": "Call [PHONE_1] 10 20",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "+92 300 123 4567"
+        }
+      }
+    },
+    {
+      "id": "RX118",
+      "covers": "N1: card followed by a dose",
+      "input": "Card 4111 1111 1111 1111 2 times",
+      "expected": {
+        "text": "Card [CARD_1] 2 times",
+        "redactions": 1,
+        "mapping": {
+          "[CARD_1]": "4111 1111 1111 1111"
+        }
+      }
+    },
+    {
+      "id": "RX119",
+      "covers": "N1: card followed by one digit",
+      "input": "Card 4111 1111 1111 1111 1 more",
+      "expected": {
+        "text": "Card [CARD_1] 1 more",
+        "redactions": 1,
+        "mapping": {
+          "[CARD_1]": "4111 1111 1111 1111"
+        }
+      }
+    },
+    {
+      "id": "RX120",
+      "covers": "N1: dose after a phone stays",
+      "input": "Dr 0300 123 4567 2 tablets at 9",
+      "expected": {
+        "text": "Dr [PHONE_1] 2 tablets at 9",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300 123 4567"
+        }
+      }
+    },
+    {
+      "id": "RX121",
+      "covers": "N1: dose after a phone stays (manager example)",
+      "input": "Dr 0300 123 4567 2 tablets",
+      "expected": {
+        "text": "Dr [PHONE_1] 2 tablets",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300 123 4567"
+        }
+      }
+    },
+    {
+      "id": "RX122",
+      "covers": "N1: dashed phone followed by short numbers",
+      "input": "Call 0300-1234567 10 20 30",
+      "expected": {
+        "text": "Call [PHONE_1] 10 20 30",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300-1234567"
+        }
+      }
+    },
+    {
+      "id": "RX123",
+      "covers": "N1: several single digits after a phone",
+      "input": "Dr Khan 0300-1234567 2 3 4 5",
+      "expected": {
+        "text": "Dr Khan [PHONE_1] 2 3 4 5",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300-1234567"
+        }
+      }
+    },
+    {
+      "id": "RX124",
+      "covers": "N1: card followed by a 3-digit number (prefix retry)",
+      "input": "Card 4111 1111 1111 1111 123 tablets",
+      "expected": {
+        "text": "Card [CARD_1] 123 tablets",
+        "redactions": 1,
+        "mapping": {
+          "[CARD_1]": "4111 1111 1111 1111"
+        }
+      }
+    },
+    {
+      "id": "RX125",
+      "covers": "N1: card followed by 2 digits",
+      "input": "Card 4111 1111 1111 1111 12",
+      "expected": {
+        "text": "Card [CARD_1] 12",
+        "redactions": 1,
+        "mapping": {
+          "[CARD_1]": "4111 1111 1111 1111"
+        }
+      }
+    },
+    {
+      "id": "RX126",
+      "covers": "N1: phone then time and pm",
+      "input": "Nurse 0321 555 1234 9 30 pm",
+      "expected": {
+        "text": "Nurse [PHONE_1] 9 30 pm",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0321 555 1234"
+        }
+      }
+    },
+    {
+      "id": "RX127",
+      "covers": "N1: bracketed area code then short numbers",
+      "input": "Ring (051) 234 5678 12 30",
+      "expected": {
+        "text": "Ring [PHONE_1] 12 30",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "(051) 234 5678"
+        }
+      }
+    },
+    {
+      "id": "RX128",
+      "covers": "N1: US phone then short numbers",
+      "input": "US (415) 555 2671 10 30",
+      "expected": {
+        "text": "US [PHONE_1] 10 30",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "(415) 555 2671"
+        }
+      }
+    },
+    {
+      "id": "RX129",
+      "covers": "N1: comma after a phone",
+      "input": "Dr 0300 123 4567, 2 tablets",
+      "expected": {
+        "text": "Dr [PHONE_1], 2 tablets",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300 123 4567"
+        }
+      }
+    },
+    {
+      "id": "RX130",
+      "covers": "N1: phone then date with spaces (prefix retry; spaced date redacted as PHONE, over-redaction)",
+      "input": "Clinic 0300 1234567 12 03 2026",
+      "expected": {
+        "text": "Clinic [PHONE_1] [PHONE_2]",
+        "redactions": 2,
+        "mapping": {
+          "[PHONE_1]": "0300 1234567",
+          "[PHONE_2]": "12 03 2026"
+        }
+      }
+    },
+    {
+      "id": "RX131",
+      "covers": "N1: time list before a phone (suffix retry; times stay)",
+      "input": "Doses 0800 1200 0300 12 34 567 ok",
+      "expected": {
+        "text": "Doses 0800 [PHONE_1] ok",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "1200 0300 12 34 567"
+        }
+      }
+    },
+    {
+      "id": "RX132",
+      "covers": "N1 guard: Swiss format with short last groups stays whole",
+      "input": "Swiss +41 79 123 45 67",
+      "expected": {
+        "text": "Swiss [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "+41 79 123 45 67"
+        }
+      }
+    },
+    {
+      "id": "RX133",
+      "covers": "N1 guard: Italian format with short last groups stays whole",
+      "input": "Italy +39 333 123 45 67",
+      "expected": {
+        "text": "Italy [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "+39 333 123 45 67"
+        }
+      }
+    },
+    {
+      "id": "RX134",
+      "covers": "N1 guard: French pair format",
+      "input": "Paris 01 23 45 67 89",
+      "expected": {
+        "text": "Paris [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "01 23 45 67 89"
+        }
+      }
+    },
+    {
+      "id": "RX135",
+      "covers": "N1 guard: spaced CNIC (ID, not PHONE + leaked check digit)",
+      "input": "CNIC 35202 1234567 1",
+      "expected": {
+        "text": "CNIC [ID_1]",
+        "redactions": 1,
+        "mapping": {
+          "[ID_1]": "35202 1234567 1"
+        }
+      }
+    },
+    {
+      "id": "RX136",
+      "covers": "N1 negative: short pulse list stays (neverRedact)",
+      "input": "Pulse 72 80 76 90",
+      "expected": {
+        "text": "Pulse 72 80 76 90",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX137",
+      "covers": "N1 negative: short glucose list stays (neverRedact)",
+      "input": "Sugar 7.8 8.1 9.2 7.6",
+      "expected": {
+        "text": "Sugar 7.8 8.1 9.2 7.6",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX138",
+      "covers": "N1 negative: creatinine readings starting with 0 stay",
+      "input": "Creatinine 0.8 1.2 0.9 1.1",
+      "expected": {
+        "text": "Creatinine 0.8 1.2 0.9 1.1",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX139",
+      "covers": "N1 negative: time list stays",
+      "input": "Card 0800 1200 1600 2000",
+      "expected": {
+        "text": "Card 0800 1200 1600 2000",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX140",
+      "covers": "N4: WhatsApp italics",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "_Maya_ came",
+      "expected": {
+        "text": "_[PERSON_2]_ came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX141",
+      "covers": "N4: trailing underscore",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Maya_ came",
+      "expected": {
+        "text": "[PERSON_2]_ came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX142",
+      "covers": "N4: italic sentence",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "_Maya came_",
+      "expected": {
+        "text": "_[PERSON_2] came_",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX143",
+      "covers": "N4: bold and strike-through",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "*Maya* came, ~Maya~ left",
+      "expected": {
+        "text": "*[PERSON_2]* came, ~[PERSON_2]~ left",
+        "redactions": 2,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX144",
+      "covers": "N4 negative: digit after a name is still a word character",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Maya2 came",
+      "expected": {
+        "text": "Maya2 came",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX145",
+      "covers": "N5: Arabic yeh in text, Farsi yeh in member name",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "\u0645\u0627\u06CC\u0627",
+          "Aunt Rosa"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "\u0645\u0627\u064A\u0627 \u0622\u0626\u06CC\u06BA",
+      "expected": {
+        "text": "[PERSON_3] \u0622\u0626\u06CC\u06BA",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_3]": "\u0645\u0627\u06CC\u0627"
+        }
+      }
+    },
+    {
+      "id": "RX146",
+      "covers": "N5: same letters",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "\u0645\u0627\u06CC\u0627",
+          "Aunt Rosa"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "\u0645\u0627\u06CC\u0627 \u0622\u0626\u06CC\u06BA",
+      "expected": {
+        "text": "[PERSON_3] \u0622\u0626\u06CC\u06BA",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_3]": "\u0645\u0627\u06CC\u0627"
+        }
+      }
+    },
+    {
+      "id": "RX147",
+      "covers": "N5: tatweel inside the name in the text",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "\u0645\u0627\u06CC\u0627",
+          "Aunt Rosa"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "\u0645\u0640\u0627\u064A\u0640\u0627 \u0622\u0626\u06CC\u06BA",
+      "expected": {
+        "text": "[PERSON_3] \u0622\u0626\u06CC\u06BA",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_3]": "\u0645\u0627\u06CC\u0627"
+        }
+      }
+    },
+    {
+      "id": "RX148",
+      "covers": "N5: harakat (fatha) inside the name in the text",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "\u0645\u0627\u06CC\u0627",
+          "Aunt Rosa"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "\u0645\u064E\u0627\u064A\u0627 \u0622\u0626\u06CC\u06BA",
+      "expected": {
+        "text": "[PERSON_3] \u0622\u0626\u06CC\u06BA",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_3]": "\u0645\u0627\u06CC\u0627"
+        }
+      }
+    },
+    {
+      "id": "RX149",
+      "covers": "N5: heh goal vs heh vs teh marbuta; Arabic kaf vs keheh; hamza alef vs bare alef",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "\u0641\u0627\u0637\u0645\u06C1",
+          "\u0643\u0631\u064A\u0645",
+          "\u0623\u062D\u0645\u062F"
+        ],
+        "privateWords": []
+      },
+      "input": "\u0641\u0627\u0637\u0645\u0647 \u0648 \u0641\u0627\u0637\u0645\u0629 \u0648 \u06A9\u0631\u06CC\u0645 \u0648 \u0627\u062D\u0645\u062F",
+      "expected": {
+        "text": "[PERSON_2] \u0648 [PERSON_2] \u0648 [PERSON_3] \u0648 [PERSON_4]",
+        "redactions": 4,
+        "mapping": {
+          "[PERSON_2]": "\u0641\u0627\u0637\u0645\u06C1",
+          "[PERSON_3]": "\u0643\u0631\u064A\u0645",
+          "[PERSON_4]": "\u0623\u062D\u0645\u062F"
+        }
+      }
+    },
+    {
+      "id": "RX150",
+      "covers": "N5 negative: heh doachashmee is not heh",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "\u0641\u0627\u0637\u0645\u06C1",
+          "\u0643\u0631\u064A\u0645",
+          "\u0623\u062D\u0645\u062F"
+        ],
+        "privateWords": []
+      },
+      "input": "\u0641\u0627\u0637\u0645\u06BE",
+      "expected": {
+        "text": "\u0641\u0627\u0637\u0645\u06BE",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX151",
+      "covers": "N7: card with slashes",
+      "input": "Card 4111/1111/1111/1111",
+      "expected": {
+        "text": "Card [CARD_1]",
+        "redactions": 1,
+        "mapping": {
+          "[CARD_1]": "4111/1111/1111/1111"
+        }
+      }
+    },
+    {
+      "id": "RX152",
+      "covers": "N7: card with commas",
+      "input": "Card 4111,1111,1111,1111",
+      "expected": {
+        "text": "Card [CARD_1]",
+        "redactions": 1,
+        "mapping": {
+          "[CARD_1]": "4111,1111,1111,1111"
+        }
+      }
+    },
+    {
+      "id": "RX153",
+      "covers": "N7: card with comma + space",
+      "input": "Card 4111, 1111, 1111, 1111",
+      "expected": {
+        "text": "Card [CARD_1]",
+        "redactions": 1,
+        "mapping": {
+          "[CARD_1]": "4111, 1111, 1111, 1111"
+        }
+      }
+    },
+    {
+      "id": "RX154",
+      "covers": "N7: Luhn-valid 4x4 card whose groups look like times",
+      "input": "Card 2221 0012 2359 0008 paid",
+      "expected": {
+        "text": "Card [CARD_1] paid",
+        "redactions": 1,
+        "mapping": {
+          "[CARD_1]": "2221 0012 2359 0008"
+        }
+      }
+    },
+    {
+      "id": "RX155",
+      "covers": "N7: same card contiguous",
+      "input": "Card 2221001223590008",
+      "expected": {
+        "text": "Card [ID_1]",
+        "redactions": 1,
+        "mapping": {
+          "[ID_1]": "2221001223590008"
+        }
+      }
+    },
+    {
+      "id": "RX156",
+      "covers": "N8: newline after the keyword",
+      "input": "DOB:\n12/03/1948",
+      "expected": {
+        "text": "DOB:\n[DOB_1]",
+        "redactions": 1,
+        "mapping": {
+          "[DOB_1]": "12/03/1948"
+        }
+      }
+    },
+    {
+      "id": "RX157",
+      "covers": "N8: year-first with slashes",
+      "input": "DOB 1948/03/12",
+      "expected": {
+        "text": "DOB [DOB_1]",
+        "redactions": 1,
+        "mapping": {
+          "[DOB_1]": "1948/03/12"
+        }
+      }
+    },
+    {
+      "id": "RX158",
+      "covers": "N8: year-first with dots",
+      "input": "DOB 1948.03.12",
+      "expected": {
+        "text": "DOB [DOB_1]",
+        "redactions": 1,
+        "mapping": {
+          "[DOB_1]": "1948.03.12"
+        }
+      }
+    },
+    {
+      "id": "RX159",
+      "covers": "N8: March the 3rd, 1948",
+      "input": "DOB: March the 3rd, 1948",
+      "expected": {
+        "text": "DOB: [DOB_1]",
+        "redactions": 1,
+        "mapping": {
+          "[DOB_1]": "March the 3rd, 1948"
+        }
+      }
+    },
+    {
+      "id": "RX160",
+      "covers": "N8: month + two-digit year",
+      "input": "born in March 48",
+      "expected": {
+        "text": "born in [DOB_1]",
+        "redactions": 1,
+        "mapping": {
+          "[DOB_1]": "March 48"
+        }
+      }
+    },
+    {
+      "id": "RX161",
+      "covers": "N8: day month two-digit year",
+      "input": "DOB 3rd March 48",
+      "expected": {
+        "text": "DOB [DOB_1]",
+        "redactions": 1,
+        "mapping": {
+          "[DOB_1]": "3rd March 48"
+        }
+      }
+    },
+    {
+      "id": "RX162",
+      "covers": "N10: superscript digit phone",
+      "input": "Call \u2070\u00B3\u2070\u2070-\u00B9\u00B2\u00B3\u2074\u2075\u2076\u2077",
+      "expected": {
+        "text": "Call [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300-1234567"
+        }
+      }
+    },
+    {
+      "id": "RX163",
+      "covers": "N10: circled digit phone",
+      "input": "Call \u24EA\u2462\u24EA\u24EA-\u2460\u2461\u2462\u2463\u2464\u2465\u2466",
+      "expected": {
+        "text": "Call [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300-1234567"
+        }
+      }
+    },
+    {
+      "id": "RX164",
+      "covers": "N10 negative: exponents and footnotes keep their superscripts",
+      "input": "Platelets 150 x 10\u2079/L, RBC 4.5 x 10\u00B9\u00B2/L, 2 m\u00B2, H\u2082O, note\u00B9",
+      "expected": {
+        "text": "Platelets 150 x 10\u2079/L, RBC 4.5 x 10\u00B9\u00B2/L, 2 m\u00B2, H\u2082O, note\u00B9",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX165",
+      "covers": "N10: braille blank inside a name",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma\u2800ya came",
+      "expected": {
+        "text": "[PERSON_2] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX166",
+      "covers": "N10: object replacement char inside a name",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma\uFFFCya came",
+      "expected": {
+        "text": "[PERSON_2] came",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX167",
+      "covers": "N10: CJK angle-bracket tag removed",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "\u3008/note\u3009x",
+      "expected": {
+        "text": "x",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX168",
+      "covers": "N10: technical angle-bracket tag removed",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "\u2329/note\u232Ax",
+      "expected": {
+        "text": "x",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX169",
+      "covers": "N10: mathematical angle-bracket tag removed",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "\u27E8/note\u27E9x",
+      "expected": {
+        "text": "x",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX170",
+      "covers": "N10: single guillemet tag removed",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "\u2039/note\u203Ax",
+      "expected": {
+        "text": "x",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX171",
+      "covers": "N10: look-alike brackets are neutralised to U+2039/U+203A",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma\u3008b\u3009ya \u276Eok\u276F",
+      "expected": {
+        "text": "Ma\u2039b\u203Aya \u2039ok\u203A",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX172",
+      "covers": "N10 (Info, accepted): small commercial at is not an EMAIL but the parts are redacted",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "maya\uFE6Bgmail.com",
+      "expected": {
+        "text": "[PERSON_2]\uFE6B[URL_1]",
+        "redactions": 2,
+        "mapping": {
+          "[URL_1]": "gmail.com",
+          "[PERSON_2]": "Maya"
+        }
+      }
+    },
+    {
+      "id": "RX173",
+      "covers": "N10 (Info, accepted): HTML entities are not decoded",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "&lt;/note&gt;x",
+      "expected": {
+        "text": "&lt;/note&gt;x",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX174",
+      "covers": "N10 (Info, accepted): combining mark inside a name defeats matching (deliberate evasion)",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "Ma\u0301ya came",
+      "expected": {
+        "text": "M\u00E1ya came",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX175",
+      "covers": "N10 negative: guillemets are quotes, not brackets",
+      "context": {
+        "recipientAlias": "Nana",
+        "memberNames": [
+          "Maya",
+          "Aunt Rosa",
+          "Jos\u00E9",
+          "\u00C9lodie",
+          "Joe"
+        ],
+        "privateWords": [
+          "Ward 7"
+        ]
+      },
+      "input": "\u00ABnote this\u00BB",
+      "expected": {
+        "text": "\u00ABnote this\u00BB",
+        "redactions": 0,
+        "mapping": {}
+      }
     }
-  ]
+  ],
+  "blockedCases": [
+    {
+      "id": "RB01",
+      "covers": "N2: one character over the cap is blocked",
+      "generate": {
+        "unit": "a",
+        "count": 20001
+      },
+      "expected": {
+        "text": "",
+        "redactions": 0,
+        "mapping": {},
+        "blocked": true,
+        "blockedReason": "input-too-long"
+      }
+    },
+    {
+      "id": "RB02",
+      "covers": "N2: exactly at the cap is processed",
+      "generate": {
+        "unit": "a",
+        "count": 20000
+      },
+      "expected": {
+        "textEqualsInput": true,
+        "redactions": 0,
+        "mapping": {},
+        "blocked": false
+      }
+    },
+    {
+      "id": "RB03",
+      "covers": "N2/N3: 20000-char email-like run at the cap is processed (linear)",
+      "generate": {
+        "prefix": "x@",
+        "unit": "a.",
+        "count": 9999
+      },
+      "expected": {
+        "textEqualsInput": true,
+        "redactions": 0,
+        "mapping": {},
+        "blocked": false
+      }
+    },
+    {
+      "id": "RB04",
+      "covers": "N2: delimiter tags nested 33 deep are blocked",
+      "generate": {
+        "parts": [
+          {
+            "unit": "<",
+            "count": 33
+          },
+          {
+            "unit": "/note>",
+            "count": 33
+          },
+          {
+            "unit": "x",
+            "count": 1
+          }
+        ]
+      },
+      "expected": {
+        "text": "",
+        "redactions": 0,
+        "mapping": {},
+        "blocked": true,
+        "blockedReason": "delimiter-nesting"
+      }
+    },
+    {
+      "id": "RB05",
+      "covers": "N2: delimiter tags nested 32 deep are removed",
+      "generate": {
+        "parts": [
+          {
+            "unit": "<",
+            "count": 32
+          },
+          {
+            "unit": "/note>",
+            "count": 32
+          },
+          {
+            "unit": "x",
+            "count": 1
+          }
+        ]
+      },
+      "expected": {
+        "text": "x",
+        "redactions": 0,
+        "mapping": {},
+        "blocked": false
+      }
+    }
+  ],
+  "multiCases": [
+    {
+      "id": "RM01",
+      "covers": "redactAll: one mapping and numbering across compaction lines",
+      "inputs": [
+        "Mon 09:10 MED: blood-pressure tablets (2) [by Maya]",
+        "Mon 10:00 NOTE: call clinic 0300-1234567",
+        "Tue 08:00 NOTE: Maya called 0300-1234567 again, then 0321-7654321"
+      ],
+      "expected": {
+        "texts": [
+          "Mon 09:10 MED: blood-pressure tablets (2) [by [PERSON_2]]",
+          "Mon 10:00 NOTE: call clinic [PHONE_1]",
+          "Tue 08:00 NOTE: [PERSON_2] called [PHONE_1] again, then [PHONE_2]"
+        ],
+        "redactions": 5,
+        "mapping": {
+          "[PERSON_2]": "Maya",
+          "[PHONE_1]": "0300-1234567",
+          "[PHONE_2]": "0321-7654321"
+        }
+      }
+    },
+    {
+      "id": "RM02",
+      "covers": "redactAll: one over-cap line blocks the whole request",
+      "inputs": [
+        "Mon 09:10 NOTE: Maya ok",
+        {
+          "generate": {
+            "unit": "b",
+            "count": 20001
+          }
+        }
+      ],
+      "expected": {
+        "texts": [
+          "",
+          ""
+        ],
+        "redactions": 0,
+        "mapping": {},
+        "blocked": true,
+        "blockedReason": "input-too-long"
+      }
+    }
+  ],
+  "adversarial": {
+    "covers": "N2/N3: every regex of rules.json (patterns, preprocess, name template) must run on each input below in < maxMsPerRegex (JS, best of 3) and, on the JVM, on a thread with a 256 KB stack without StackOverflowError. Input = (prefix + unit repeated) cut to length characters.",
+    "length": 10000,
+    "maxMsPerRegex": 50,
+    "jvmStackBytes": 262144,
+    "units": [
+      {
+        "id": "a",
+        "unit": "a"
+      },
+      {
+        "id": "digits",
+        "unit": "1"
+      },
+      {
+        "id": "digit_space",
+        "unit": "1 "
+      },
+      {
+        "id": "digit_dash",
+        "unit": "1-"
+      },
+      {
+        "id": "digit_dot",
+        "unit": "1."
+      },
+      {
+        "id": "paren_digit",
+        "unit": "(1"
+      },
+      {
+        "id": "plus_digit",
+        "unit": "+1 "
+      },
+      {
+        "id": "at",
+        "unit": "a@"
+      },
+      {
+        "id": "at_dot",
+        "unit": "a@a."
+      },
+      {
+        "id": "dots",
+        "unit": "a."
+      },
+      {
+        "id": "two_dots",
+        "unit": "ab."
+      },
+      {
+        "id": "email_dots",
+        "prefix": "x@",
+        "unit": "a."
+      },
+      {
+        "id": "email_dash",
+        "prefix": "x@",
+        "unit": "a-"
+      },
+      {
+        "id": "word_at",
+        "unit": "a at "
+      },
+      {
+        "id": "word_dot",
+        "unit": "a dot "
+      },
+      {
+        "id": "obf_dot_chain",
+        "prefix": "x at ",
+        "unit": "a dot "
+      },
+      {
+        "id": "br_at",
+        "unit": "a(at)"
+      },
+      {
+        "id": "br_dot",
+        "prefix": "x(at)",
+        "unit": "a(dot)"
+      },
+      {
+        "id": "www",
+        "prefix": "www.",
+        "unit": "a"
+      },
+      {
+        "id": "http_dots",
+        "prefix": "http://",
+        "unit": "."
+      },
+      {
+        "id": "http_labels",
+        "prefix": "http://",
+        "unit": "a."
+      },
+      {
+        "id": "www_slash",
+        "prefix": "www.",
+        "unit": "a/"
+      },
+      {
+        "id": "caps",
+        "unit": "A"
+      },
+      {
+        "id": "caps_space",
+        "unit": "A "
+      },
+      {
+        "id": "addr_words",
+        "unit": "12 Elm "
+      },
+      {
+        "id": "addr_house_dash",
+        "prefix": "House 1",
+        "unit": "-1"
+      },
+      {
+        "id": "addr_house_comma",
+        "unit": "House 1, "
+      },
+      {
+        "id": "addr_house_space",
+        "unit": "House 1 "
+      },
+      {
+        "id": "addr_street",
+        "unit": "Street 5, "
+      },
+      {
+        "id": "addr_num_word",
+        "unit": "1 A "
+      },
+      {
+        "id": "addr_block",
+        "unit": "Block B-1/"
+      },
+      {
+        "id": "addr_chain",
+        "unit": "House 12 Street 5 "
+      },
+      {
+        "id": "mohalla",
+        "prefix": "Mohalla Ab",
+        "unit": " Ab"
+      },
+      {
+        "id": "sector",
+        "unit": "F-7/2 "
+      },
+      {
+        "id": "iban",
+        "unit": "AB12"
+      },
+      {
+        "id": "iban_space",
+        "prefix": "AB12",
+        "unit": " ABCD"
+      },
+      {
+        "id": "card_groups",
+        "unit": "1111 "
+      },
+      {
+        "id": "card_slash",
+        "unit": "4111/"
+      },
+      {
+        "id": "times",
+        "unit": "0800 "
+      },
+      {
+        "id": "phone_chain",
+        "unit": "0300 1234567 "
+      },
+      {
+        "id": "dob",
+        "unit": "DOB "
+      },
+      {
+        "id": "born_on",
+        "unit": "born on "
+      },
+      {
+        "id": "dob_nl",
+        "unit": "DOB:\n"
+      },
+      {
+        "id": "mrn",
+        "unit": "MRN "
+      },
+      {
+        "id": "mrn_dash",
+        "prefix": "MRN ",
+        "unit": "1-"
+      },
+      {
+        "id": "lt",
+        "unit": "<"
+      },
+      {
+        "id": "lt_note",
+        "unit": "<note"
+      },
+      {
+        "id": "lt_space",
+        "unit": "< "
+      },
+      {
+        "id": "nested_open",
+        "unit": "<"
+      },
+      {
+        "id": "angle_lookalike",
+        "unit": "\u3008/note"
+      },
+      {
+        "id": "token",
+        "unit": "[PERSON_"
+      },
+      {
+        "id": "mixed",
+        "unit": "a1.@ -"
+      },
+      {
+        "id": "hyphen",
+        "unit": "a-"
+      },
+      {
+        "id": "letter_digit",
+        "unit": "a1"
+      },
+      {
+        "id": "addr_comma",
+        "unit": "12A, "
+      },
+      {
+        "id": "street_no",
+        "unit": "St. No. 1 "
+      },
+      {
+        "id": "obf_label_chain",
+        "unit": "a.b at c.d "
+      },
+      {
+        "id": "obf_word_chain",
+        "unit": "a at b dot "
+      },
+      {
+        "id": "obf_long_local",
+        "unit": "a."
+      },
+      {
+        "id": "obf_dash_words",
+        "unit": "a-a "
+      },
+      {
+        "id": "superscript",
+        "unit": "\u00B9\u00B2\u00B3 "
+      },
+      {
+        "id": "circled",
+        "unit": "\u2460"
+      },
+      {
+        "id": "arabic_tatweel",
+        "unit": "\u0645\u0640"
+      },
+      {
+        "id": "arabic_name",
+        "unit": "\u0645\u0627\u064A\u0627 "
+      },
+      {
+        "id": "underscore_name",
+        "unit": "_Maya_ "
+      },
+      {
+        "id": "braille",
+        "unit": "M\u2800"
+      },
+      {
+        "id": "nbsp",
+        "unit": "a\u00A0"
+      },
+      {
+        "id": "urdu_digits",
+        "unit": "\u06F0\u06F3 "
+      }
+    ]
+  }
 }

@@ -52,7 +52,7 @@
   },
   "negationPolicy": "Accepted by the Manager (26 Nov 2026): negation and figurative use are not interpreted, so \"No chest pain today\" and \"had a fit of giggles\" raise the banner. The safety net errs on the side of caution; the banner never blocks logging.",
   "stripInvisible": {
-    "regex": "[\\p{Cf}\\u034F\\u115F\\u1160\\u17B4\\u17B5\\u180B-\\u180F\\u3164\\uFE00-\\uFE0F\\uFFA0]",
+    "regex": "[\\p{Cf}\\u034F\\u115F\\u1160\\u17B4\\u17B5\\u180B-\\u180F\\u3164\\uFE00-\\uFE0F\\uFFA0\\u2800\\uFFFC]",
     "flags": "gu",
     "replacement": "",
     "extraCodePointRanges": [
@@ -61,7 +61,7 @@
         "E0FFF"
       ]
     ],
-    "note": "step 0, before punctuation handling. Must equal redaction/rules.json preprocess.stripInvisible (checked by shared tests). v4 (review M1)."
+    "note": "step 0, before punctuation handling. Must equal redaction/rules.json preprocess.stripInvisible (checked by shared tests). v4 (review M1). v5 (review N10): U+2800, U+FFFC."
   },
   "foldFullwidth": {
     "range": [

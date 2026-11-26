@@ -112,7 +112,7 @@ function dialectProblems(src: string): string[] {
 
 describe("rules.json v4 dialect (M6: identical on JS, JDK and Android ICU)", () => {
   it("documents the dialect, Java flags and forbidden constructs", () => {
-    expect(rules.version).toBe(4);
+    expect(rules.version).toBe(5); // v5 (shared VERSION 6) keeps every v4 dialect rule
     expect(rules.dialect.flags.i).toMatch(/CASE_INSENSITIVE \| Pattern\.UNICODE_CASE/);
     expect(rules.dialect.neverUse).toMatch(/UNICODE_CHARACTER_CLASS/);
     expect(rules.dialect.forbidden.join(" ")).toMatch(/\\d \\D \\w \\W \\s \\S \\b/);
@@ -134,7 +134,7 @@ describe("rules.json v4 dialect (M6: identical on JS, JDK and Android ICU)", () 
     expect(dialectProblems("(?<![0-9])[0-9]{2,}\\{at\\}")).toEqual([]);
   });
   it("preprocess order is fixed and complete", () => {
-    expect(rules.preprocess.order).toEqual(["stripInvisible", "normalize", "foldFullwidth", "foldDigits", "foldSpaces", "delimiterGuard", "escapeTokens"]);
+    expect(rules.preprocess.order).toEqual(["stripInvisible", "normalize", "foldFullwidth", "foldDigits", "foldDigitLookalikes", "foldSpaces", "delimiterGuard", "escapeTokens"]); // v5 adds foldDigitLookalikes (N10)
     expect(rules.preprocess.normalize.form).toBe("NFC");
     expect(rules.preprocess.normalize.decision).toMatch(/not NFKC/);
   });

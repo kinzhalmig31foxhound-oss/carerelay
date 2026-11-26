@@ -1,7 +1,9 @@
 /**
  * Compaction of care-log entries into prompt lines (MASTER_GUIDE 6.5; rules in
  * shared/test-vectors/compaction.json). Deterministic and pure. Runs on local names;
- * the Redaction Shield is applied to the joined text afterwards on the cloud path.
+ * on the cloud path the Redaction Shield is applied afterwards to each line separately with
+ * redactAll(result.lines, ctx) (one shared mapping), never to the joined text: redact() has a
+ * per-call input cap (shared/redaction/rules.json limits) and fails closed (blocked) above it.
  */
 import type { CompactEntry, CompactOptions, CompactResult } from './types';
 

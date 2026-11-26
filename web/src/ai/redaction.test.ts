@@ -21,7 +21,8 @@ interface RedactionCase {
   id: string;
   input: string;
   context?: RedactionContext;
-  expected: RedactionResult;
+  /** Vectors omit 'blocked' (defaults to false, see the vector spec). */
+  expected: Omit<RedactionResult, 'blocked'> & { blocked?: boolean };
 }
 interface RestoreCase {
   id: string;
@@ -45,12 +46,12 @@ describe('redaction vectors (shared/test-vectors/redaction.json)', () => {
   });
 
   it('has the security-review extra cases', () => {
-    expect(V.extraCases.length).toBeGreaterThanOrEqual(75);
+    expect(V.extraCases.length).toBeGreaterThanOrEqual(175);
   });
 
   it.each(ALL.map((c) => [c.id, c] as const))('%s', (_id, c) => {
     const result = redact(c.input, c.context ?? V.defaultContext);
-    expect(result).toEqual(c.expected);
+    expect(result).toEqual({ blocked: false, ...c.expected });
   });
 
   it.each(V.restore.map((c) => [c.id, c] as const))('restore %s', (_id, c) => {

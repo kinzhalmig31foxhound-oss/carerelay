@@ -1,36 +1,68 @@
 /**
- * Redaction Shield (MASTER_GUIDE 6.6), driven by shared/redaction/rules.json (v4).
+ * Redaction Shield (MASTER_GUIDE 6.6), driven by shared/redaction/rules.json (v5, shared VERSION 6).
  * Deterministic, pure, no network. The returned mapping must be kept in memory only
  * for the request and used with restore() on the response.
  *
- * Order: preprocess (strip invisible -> NFC -> fold fullwidth -> fold digits -> fold spaces
- * -> delimiter guard -> escape typed tokens), then the pattern/name pipeline.
+ * Order: preprocess (strip invisible -> NFC -> fold fullwidth -> fold digits -> fold digit
+ * look-alikes -> fold spaces -> delimiter guard -> escape typed tokens), then the
+ * pattern/name pipeline. CARD and PHONE use the rules.json "candidates" algorithm (trim,
+ * prefix/suffix retry, safety net).
+ *
+ * Fail closed (rules.json failClosed): redact()/redactAll() never throw. Over-cap input, too
+ * deeply nested delimiter tags, or any internal error give { blocked: true, text: "" }.
+ * Callers must check `blocked` and must never send that input to the cloud.
  */
 import rulesJson from '../../../shared/redaction/rules.json';
-import type { RedactionContext, RedactionResult, TokenMapping } from './types';
+import type {
+  BlockedReason,
+  RedactionContext,
+  RedactionManyResult,
+  RedactionResult,
+  TokenMapping,
+} from './types';
 
-interface PatternRule {
+interface TimeGuard {
+  minGroups: number;
+  groupRegex: string;
+  unlessLuhnValidGroupLengths?: number[];
+}
+
+interface Accept {
+  minDigits?: number;
+  maxDigits?: number;
+  requireOneOf?: string[];
+  rejectIfWholeMatch?: string[];
+  overflow?: { type: string };
+  rejectIfEveryGroupIsTime?: TimeGuard;
+  rejectIfAllGroupsShort?: { maxGroupDigits: number };
+  luhn?: boolean;
+  compactMinLength?: number;
+  compactMaxLength?: number;
+  requireAnyRegex?: string[];
+  requireAnyFlags?: string;
+}
+
+interface TrimRule {
+  maxGroupDigits: number;
+  minPrefixDigits: number;
+  minPrefixDigitsForOneSingleDigit: number;
+  separatorMustContain: string;
+}
+
+export interface PatternRule {
   id: string;
   type: string;
   regex: string;
   flags: string;
   group: number;
-  accept?: {
-    minDigits?: number;
-    maxDigits?: number;
-    requireOneOf?: string[];
-    rejectIfWholeMatch?: string[];
-    overflow?: { type: string };
-    rejectIfEveryGroupIsTime?: { minGroups: number; groupRegex: string };
-    luhn?: boolean;
-    compactMinLength?: number;
-    compactMaxLength?: number;
-    requireAnyRegex?: string[];
-    requireAnyFlags?: string;
-  };
+  accept?: Accept;
+  retry?: { prefixes: boolean; suffixes: boolean };
+  trimTrailingShortGroups?: TrimRule;
+  safetyNet?: { type: string; minDigitsInFirstThreeGroups: number };
 }
 
 interface RulesFile {
+  limits: { maxInputChars: number };
   preprocess: {
     stripInvisible: {
       regex: string;
@@ -41,6 +73,11 @@ interface RulesFile {
     normalize: { form: string };
     foldFullwidth: { range: string[]; offset: number };
     foldDigits: { regex: string; flags: string };
+    foldDigitLookalikes: {
+      table: (string | number)[][];
+      minRunLength: number;
+      keepIfPrecededByRegex: string;
+    };
     foldSpaces: {
       spaceRegex: string;
       spaceReplacement: string;
@@ -52,6 +89,7 @@ interface RulesFile {
       tagRegex: string;
       tagFlags: string;
       tagReplacement: string;
+      maxPasses: number;
       neutralize: { regex: string; flags: string; replacement: string }[];
     };
     escapeTokens: { regex: string; flags: string; replacement: string };
@@ -59,12 +97,30 @@ interface RulesFile {
   tokenRegex: string;
   escapedTokenRegex: string;
   pipeline: string[];
-  names: { regexTemplate: string; flags: string };
+  names: {
+    regexTemplate: string;
+    flags: string;
+    letterVariants: {
+      groups: string[][];
+      optionalMarks: { ranges: string[][]; appliesAfterRange: string[]; regex: string };
+    };
+  };
   patterns: PatternRule[];
 }
 
-const RULES: RulesFile = rulesJson;
+const RULES = rulesJson as unknown as RulesFile;
 const PRE = RULES.preprocess;
+const MAX_INPUT_CHARS = RULES.limits.maxInputChars;
+
+/** Thrown inside the engine when an input must be refused; turned into a blocked result. */
+export class RedactionBlockedError extends Error {
+  readonly reason: BlockedReason;
+  constructor(reason: BlockedReason) {
+    super(`redaction blocked: ${reason}`);
+    this.name = 'RedactionBlockedError';
+    this.reason = reason;
+  }
+}
 
 /** Adds the flags we need for scanning: global + match indices (for group replacement). */
 function scanner(source: string, flags: string): RegExp {
@@ -74,29 +130,29 @@ function scanner(source: string, flags: string): RegExp {
   return new RegExp(source, f);
 }
 
+const hex = (h: string | number | undefined): number => parseInt(String(h ?? ''), 16);
+const inRanges = (cp: number, ranges: readonly (readonly [number, number])[]): boolean =>
+  ranges.some(([a, b]) => cp >= a && cp <= b);
+
 // ---- preprocess -----------------------------------------------------------------------------
 
 const INVISIBLE = new RegExp(PRE.stripInvisible.regex, PRE.stripInvisible.flags);
 const INVISIBLE_RANGES: readonly (readonly [number, number])[] =
-  PRE.stripInvisible.extraCodePointRanges.map(([a, b]) => [
-    parseInt(a ?? '', 16),
-    parseInt(b ?? '', 16),
-  ]);
+  PRE.stripInvisible.extraCodePointRanges.map(([a, b]) => [hex(a), hex(b)]);
 
 /** Step 1: removes format / invisible characters (Cf, CGJ, fillers, variation selectors, tags). */
 export function stripInvisible(text: string): string {
   const t = text.replace(INVISIBLE, PRE.stripInvisible.replacement);
   let out = '';
   for (const ch of t) {
-    const cp = ch.codePointAt(0) ?? 0;
-    if (INVISIBLE_RANGES.some(([a, b]) => cp >= a && cp <= b)) continue;
+    if (inRanges(ch.codePointAt(0) ?? 0, INVISIBLE_RANGES)) continue;
     out += ch;
   }
   return out;
 }
 
-const FW_FROM = parseInt(PRE.foldFullwidth.range[0] ?? '', 16);
-const FW_TO = parseInt(PRE.foldFullwidth.range[1] ?? '', 16);
+const FW_FROM = hex(PRE.foldFullwidth.range[0]);
+const FW_TO = hex(PRE.foldFullwidth.range[1]);
 const FULLWIDTH = new RegExp(
   `[\\u${FW_FROM.toString(16).padStart(4, '0')}-\\u${FW_TO.toString(16).padStart(4, '0')}]`,
   'gu',
@@ -132,10 +188,46 @@ export function foldDigits(text: string): string {
   });
 }
 
+const LOOKALIKE = new Map<number, number>();
+for (const [first, last, digit] of PRE.foldDigitLookalikes.table) {
+  for (let cp = hex(first); cp <= hex(last); cp++)
+    LOOKALIKE.set(cp, Number(digit) + cp - hex(first));
+}
+const EXPONENT_BASE = new RegExp(PRE.foldDigitLookalikes.keepIfPrecededByRegex, 'u');
+
+/**
+ * Step 5 (v5, review N10): superscript, subscript and circled digits -> ASCII, except a short
+ * run directly after a letter, digit or closing bracket (an exponent or footnote: 10⁹/L, m²).
+ */
+export function foldDigitLookalikes(text: string): string {
+  const cps = Array.from(text);
+  let out = '';
+  let i = 0;
+  while (i < cps.length) {
+    const ch = cps[i] ?? '';
+    if (!LOOKALIKE.has(ch.codePointAt(0) ?? 0)) {
+      out += ch;
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < cps.length && LOOKALIKE.has(cps[j]?.codePointAt(0) ?? 0)) j++;
+    const prev = i > 0 ? (cps[i - 1] ?? '') : '';
+    const fold =
+      j - i >= PRE.foldDigitLookalikes.minRunLength || prev === '' || !EXPONENT_BASE.test(prev);
+    for (let k = i; k < j; k++) {
+      const c = cps[k] ?? '';
+      out += fold ? String(LOOKALIKE.get(c.codePointAt(0) ?? 0) ?? c) : c;
+    }
+    i = j;
+  }
+  return out;
+}
+
 const ZS = new RegExp(PRE.foldSpaces.spaceRegex, PRE.foldSpaces.flags);
 const LINES = new RegExp(PRE.foldSpaces.lineRegex, PRE.foldSpaces.flags);
 
-/** Step 5: Zs (NBSP, narrow NBSP, ...) -> U+0020; NEL/LS/PS -> U+000A. */
+/** Step 6: Zs (NBSP, narrow NBSP, ...) -> U+0020; NEL/LS/PS -> U+000A. */
 export function foldSpaces(text: string): string {
   return text
     .replace(ZS, PRE.foldSpaces.spaceReplacement)
@@ -148,15 +240,19 @@ const NEUTRALIZE = PRE.delimiterGuard.neutralize.map(
 );
 
 /**
- * Step 6: removes <note ...>, </note>, <log ...>, </log> look-alikes until the text is stable,
- * then turns every remaining < and > into U+2039 / U+203A, so user data can never open or
- * close a prompt delimiter.
+ * Step 7: removes <note ...>, </note>, <log ...>, </log> look-alikes until the text is stable
+ * (at most maxPasses changing passes, else RedactionBlockedError 'delimiter-nesting'), then
+ * turns every remaining < > or look-alike into U+2039 / U+203A, so user data can never open
+ * or close a prompt delimiter.
  */
 export function guardDelimiters(text: string): string {
   let t = text;
+  let passes = 0;
   for (;;) {
     const next = t.replace(DELIMITER_TAG, PRE.delimiterGuard.tagReplacement);
     if (next === t) break;
+    passes++;
+    if (passes > PRE.delimiterGuard.maxPasses) throw new RedactionBlockedError('delimiter-nesting');
     t = next;
   }
   for (const [re, rep] of NEUTRALIZE) t = t.replace(re, rep);
@@ -165,17 +261,21 @@ export function guardDelimiters(text: string): string {
 
 const ESCAPE_TOKENS = new RegExp(PRE.escapeTokens.regex, PRE.escapeTokens.flags);
 
-/** Step 7: token-shaped text typed by the user ([PERSON_1]) gets fullwidth brackets. */
+/** Step 8: token-shaped text typed by the user ([PERSON_1]) gets fullwidth brackets. */
 export function escapeTypedTokens(text: string): string {
   return text.replace(ESCAPE_TOKENS, PRE.escapeTokens.replacement);
 }
 
-/** All preprocess steps of rules.json, in order. Applied to the text and to every name. */
+/**
+ * All preprocess steps of rules.json, in order. Applied to the text and to every name.
+ * Throws RedactionBlockedError for too deeply nested delimiter tags.
+ */
 export function preprocess(text: string): string {
   let t = stripInvisible(text);
   t = t.normalize(PRE.normalize.form as 'NFC');
   t = foldFullwidth(t);
   t = foldDigits(t);
+  t = foldDigitLookalikes(t);
   t = foldSpaces(t);
   t = guardDelimiters(t);
   return escapeTypedTokens(t);
@@ -197,8 +297,45 @@ const WS_CHARS = new Set(['\t', '\n', '\v', '\f', '\r', ' ']);
 const LETTER_OR_MARK = /[\p{L}\p{M}]/u;
 const SYNTAX = /[\\^$.|?*+()[\]{}/]/;
 
-/** rules.json names.nameEscaping: whitespace runs, one-letter sets, escaped syntax characters. */
-export function escapeName(name: string): string {
+const LV = RULES.names.letterVariants;
+const VARIANT_GROUP = new Map<number, readonly number[]>();
+for (const group of LV.groups) {
+  const cps = group.map(hex);
+  for (const cp of cps) VARIANT_GROUP.set(cp, cps);
+}
+const OPTIONAL_MARKS: readonly (readonly [number, number])[] = LV.optionalMarks.ranges.map(
+  ([a, b]) => [hex(a), hex(b)],
+);
+const OPTIONAL_AFTER: readonly [number, number] = [
+  hex(LV.optionalMarks.appliesAfterRange[0]),
+  hex(LV.optionalMarks.appliesAfterRange[1]),
+];
+const uEscape = (cp: number): string => `\\u${cp.toString(16).toUpperCase().padStart(4, '0')}`;
+
+/** Removes the optional Arabic-script marks (tatweel, harakat) of names.letterVariants. */
+function stripOptionalMarks(name: string): string {
+  let out = '';
+  for (const ch of name) if (!inRanges(ch.codePointAt(0) ?? 0, OPTIONAL_MARKS)) out += ch;
+  return out;
+}
+
+/** De-duplication key: variant letters folded to their group's first letter, marks removed. */
+function nameKey(name: string): string {
+  let out = '';
+  for (const ch of stripOptionalMarks(name)) {
+    const group = VARIANT_GROUP.get(ch.codePointAt(0) ?? 0);
+    out += group ? String.fromCodePoint(group[0] ?? 0) : ch;
+  }
+  return out.toLowerCase();
+}
+
+/**
+ * rules.json names.nameEscaping: whitespace runs, one-letter sets (Arabic-script letter
+ * variants as one set), escaped syntax characters, optional tatweel/harakat after
+ * Arabic-script code points.
+ */
+export function escapeName(rawName: string): string {
+  const name = stripOptionalMarks(rawName);
   let out = '';
   let i = 0;
   while (i < name.length) {
@@ -209,9 +346,12 @@ export function escapeName(name: string): string {
     }
     const cp = name.codePointAt(i) ?? 0;
     const ch = String.fromCodePoint(cp);
-    if (LETTER_OR_MARK.test(ch)) out += `[${ch}]`;
+    const group = VARIANT_GROUP.get(cp);
+    if (group) out += `[${group.map(uEscape).join('')}]`;
+    else if (LETTER_OR_MARK.test(ch)) out += `[${ch}]`;
     else if (SYNTAX.test(ch)) out += `\\${ch}`;
     else out += ch;
+    if (cp >= OPTIONAL_AFTER[0] && cp <= OPTIONAL_AFTER[1]) out += LV.optionalMarks.regex;
     i += ch.length;
   }
   return out;
@@ -225,6 +365,7 @@ interface NameEntry {
   name: string;
   token: string;
   order: number;
+  re: RegExp;
 }
 
 /** Builds the known-name list with tokens fixed by role (rules.json numbering). */
@@ -233,11 +374,11 @@ function buildNames(ctx: RedactionContext): NameEntry[] {
   const out: NameEntry[] = [];
   const add = (raw: string, token: () => string): void => {
     const name = preprocess(raw).trim();
-    if (name === '') return;
-    const key = name.toLowerCase();
+    if (stripOptionalMarks(name).trim() === '') return;
+    const key = nameKey(name);
     if (seen.has(key)) return; // reuses the earlier token, consumes no number
     seen.add(key);
-    out.push({ name, token: token(), order: out.length });
+    out.push({ name, token: token(), order: out.length, re: nameRegex(name) });
   };
 
   add(ctx.recipientAlias, () => '[PERSON_1]');
@@ -253,11 +394,17 @@ function buildNames(ctx: RedactionContext): NameEntry[] {
 
 // ---- accept rules ---------------------------------------------------------------------------
 
-type Accept = NonNullable<PatternRule['accept']>;
 const SEPARATOR_OR_PAREN = /[ \-.()]/;
 
-function digitsOf(s: string): string {
-  return s.replace(/[^0-9]/g, '');
+interface Group {
+  start: number;
+  end: number;
+}
+
+function digitGroups(s: string): Group[] {
+  const out: Group[] = [];
+  for (const m of s.matchAll(/[0-9]+/g)) out.push({ start: m.index, end: m.index + m[0].length });
+  return out;
 }
 
 function luhnOk(digits: string): boolean {
@@ -275,117 +422,328 @@ function luhnOk(digits: string): boolean {
   return sum % 10 === 0;
 }
 
-/**
- * Applies a rule's accept block. Returns the token TYPE to use, or null to leave the
- * match unchanged.
- */
-function acceptMatch(match: string, type: string, accept: Accept | undefined): string | null {
-  if (!accept) return type;
+type RejectReason =
+  'any' | 'compact' | 'min' | 'short' | 'time' | 'overflow' | 'luhn' | 'date' | 'oneOf';
+type Verdict = { ok: true; type: string } | { ok: false; reason: RejectReason };
+
+const regexCache = new Map<string, RegExp>();
+function cached(source: string, flags: string): RegExp {
+  const key = `${flags}\u0000${source}`;
+  let re = regexCache.get(key);
+  if (!re) {
+    re = new RegExp(source, flags);
+    regexCache.set(key, re);
+  }
+  return re;
+}
+
+/** Applies a rule's accept block (order documented in rules.json PHONE.note). */
+function acceptMatch(match: string, type: string, accept: Accept | undefined): Verdict {
+  if (!accept) return { ok: true, type };
   if (accept.requireAnyRegex) {
     const flags = accept.requireAnyFlags ?? 'u';
-    if (!accept.requireAnyRegex.some((r) => new RegExp(r, flags).test(match))) return null;
+    if (!accept.requireAnyRegex.some((r) => cached(r, flags).test(match))) {
+      return { ok: false, reason: 'any' };
+    }
   }
   if (accept.compactMinLength !== undefined || accept.compactMaxLength !== undefined) {
     const len = match.replace(/ /g, '').length;
-    if (len < (accept.compactMinLength ?? 0)) return null;
-    if (len > (accept.compactMaxLength ?? Infinity)) return null;
+    if (len < (accept.compactMinLength ?? 0) || len > (accept.compactMaxLength ?? Infinity)) {
+      return { ok: false, reason: 'compact' };
+    }
   }
-  const digits = digitsOf(match);
-  if (accept.minDigits !== undefined && digits.length < accept.minDigits) return null;
-  const groups = match.match(/[0-9]+/g) ?? [];
+  const groups = (match.match(/[0-9]+/g) ?? []) as string[];
+  const digits = groups.join('');
+  if (accept.minDigits !== undefined && digits.length < accept.minDigits) {
+    return { ok: false, reason: 'min' };
+  }
+  const short = accept.rejectIfAllGroupsShort;
+  if (short && groups.every((g) => g.length <= short.maxGroupDigits)) {
+    const first = groups[0] ?? '';
+    const exempt =
+      match.startsWith('+') ||
+      match.startsWith('(') ||
+      (first.length === 2 && first.startsWith('0'));
+    if (!exempt) return { ok: false, reason: 'short' };
+  }
   const timeGuard = accept.rejectIfEveryGroupIsTime;
   if (timeGuard && groups.length >= timeGuard.minGroups) {
-    const time = new RegExp(timeGuard.groupRegex, 'u');
-    if (groups.every((g) => time.test(g))) return null;
+    const time = cached(timeGuard.groupRegex, 'u');
+    if (groups.every((g) => time.test(g))) {
+      const lengths = timeGuard.unlessLuhnValidGroupLengths;
+      const cardLike =
+        lengths !== undefined &&
+        groups.length === lengths.length &&
+        groups.every((g, i) => g.length === lengths[i]) &&
+        luhnOk(digits);
+      if (!cardLike) return { ok: false, reason: 'time' };
+    }
   }
   if (accept.maxDigits !== undefined && digits.length > accept.maxDigits) {
-    if (!accept.overflow) return null;
-    return groups.slice(1).every((g) => g.length >= 3) ? accept.overflow.type : null;
+    if (accept.overflow && groups.slice(1).every((g) => g.length >= 3)) {
+      return { ok: true, type: accept.overflow.type };
+    }
+    return { ok: false, reason: 'overflow' };
   }
-  if (accept.luhn && !luhnOk(digits)) return null;
-  for (const r of accept.rejectIfWholeMatch ?? []) if (new RegExp(r, 'u').test(match)) return null;
+  if (accept.luhn && !luhnOk(digits)) return { ok: false, reason: 'luhn' };
+  for (const r of accept.rejectIfWholeMatch ?? []) {
+    if (cached(r, 'u').test(match)) return { ok: false, reason: 'date' };
+  }
   if (accept.requireOneOf) {
     const ok =
       match.startsWith('+') ||
       match.startsWith('(') ||
       SEPARATOR_OR_PAREN.test(match) ||
       digits.startsWith('0');
-    if (!ok) return null;
+    if (!ok) return { ok: false, reason: 'oneOf' };
   }
-  return type;
+  return { ok: true, type };
 }
 
 /**
- * Replaces group `group` of every match with the token returned by `decide`
- * (null = leave this match unchanged and continue scanning after it).
+ * rules.json PHONE.trimTrailingShortGroups: returns the length of `s` after cutting off a
+ * trailing run of 1-2 digit groups that follows a complete number (doses, readings).
  */
-function replaceAll(
-  text: string,
-  re: RegExp,
-  group: number,
-  decide: (original: string) => string | null,
-): { text: string; count: number } {
-  let out = '';
-  let last = 0;
-  let count = 0;
-  for (const m of text.matchAll(re)) {
-    const span = m.indices?.[group];
-    if (!span) continue;
-    const original = text.slice(span[0], span[1]);
-    const token = decide(original);
-    if (token === null) continue;
-    out += text.slice(last, span[0]) + token;
-    last = span[1];
-    count++;
+export function trimTrailingShortGroups(s: string, rule: TrimRule | undefined): number {
+  if (!rule) return s.length;
+  const groups = digitGroups(s);
+  let k = groups.length;
+  while (k > 0 && (groups[k - 1]?.end ?? 0) - (groups[k - 1]?.start ?? 0) <= rule.maxGroupDigits) {
+    k--;
   }
-  return { text: out + text.slice(last), count };
+  if (k === 0 || k === groups.length) return s.length;
+  const lastKept = groups[k - 1];
+  const firstCut = groups[k];
+  if (!lastKept || !firstCut) return s.length;
+  if (!s.slice(lastKept.end, firstCut.start).includes(rule.separatorMustContain)) return s.length;
+  const prefixDigits = groups.slice(0, k).reduce((n, g) => n + g.end - g.start, 0);
+  const oneSingle = groups.length - k === 1 && firstCut.end - firstCut.start === 1;
+  const need = oneSingle ? rule.minPrefixDigitsForOneSingleDigit : rule.minPrefixDigits;
+  return prefixDigits >= need ? lastKept.end : s.length;
+}
+
+// ---- pipeline -------------------------------------------------------------------------------
+
+interface State {
+  redactions: number;
+  mapping: TokenMapping;
+  counters: Map<string, number>;
+  byValue: Map<string, string>; // `${type}\u0000${value}` -> token
+}
+
+function patternToken(state: State, type: string, value: string): string {
+  const key = `${type}\u0000${value}`;
+  const existing = state.byValue.get(key);
+  if (existing) return existing;
+  const n = (state.counters.get(type) ?? 0) + 1;
+  state.counters.set(type, n);
+  const token = `[${type}_${String(n)}]`;
+  state.byValue.set(key, token);
+  state.mapping[token] = value;
+  return token;
+}
+
+/** Collects replacements (non-overlapping, left to right) and builds the output text. */
+class Rewriter {
+  private out = '';
+  private last = 0;
+  private readonly text: string;
+  count = 0;
+  constructor(text: string) {
+    this.text = text;
+  }
+  replace(start: number, end: number, token: string): void {
+    this.out += this.text.slice(this.last, start) + token;
+    this.last = end;
+    this.count++;
+  }
+  finish(): string {
+    return this.out + this.text.slice(this.last);
+  }
+}
+
+/**
+ * rules.json "candidates" for CARD/PHONE. C = text[cs, ce). Calls emit() for every replaced span
+ * and returns the resume position. Exported for tests.
+ */
+export function processCandidate(
+  text: string,
+  cs: number,
+  ce: number,
+  rule: PatternRule,
+  emit: (start: number, end: number, type: string) => void,
+): number {
+  const c = text.slice(cs, ce);
+  const tryAt = (from: number, to: number): { end: number; verdict: Verdict } => {
+    const end = from + trimTrailingShortGroups(c.slice(from, to), rule.trimTrailingShortGroups);
+    return { end, verdict: acceptMatch(c.slice(from, end), rule.type, rule.accept) };
+  };
+  const net = rule.safetyNet;
+  const netOk = (from: number, end: number, verdict: Verdict): boolean => {
+    if (!net || verdict.ok || verdict.reason !== 'overflow') return false;
+    const first3 = digitGroups(c.slice(from, end)).slice(0, 3);
+    return first3.reduce((n, g) => n + g.end - g.start, 0) >= net.minDigitsInFirstThreeGroups;
+  };
+
+  const whole = tryAt(0, c.length);
+  if (whole.verdict.ok) {
+    emit(cs, cs + whole.end, whole.verdict.type);
+    return cs + whole.end;
+  }
+  // Pruning that never changes the result (rules.json candidates.pruning): a span with fewer
+  // digits than minDigits is always rejected, and when every group is short only a suffix
+  // that starts like an exempt number ('+', '(' or a 2-digit group starting with 0) can pass.
+  if (whole.verdict.reason === 'min') return ce;
+  const allShort = whole.verdict.reason === 'short';
+  const groups = digitGroups(c);
+  const minDigits = rule.accept?.minDigits ?? 0;
+  const digitsIn = (from: number, to: number): number =>
+    groups.reduce((n, g) => (g.start >= from && g.end <= to ? n + g.end - g.start : n), 0);
+  if (rule.retry?.prefixes && !allShort) {
+    for (let j = groups.length - 2; j >= 0; j--) {
+      const to = groups[j]?.end ?? 0;
+      if (digitsIn(0, to) < minDigits) break;
+      const p = tryAt(0, to);
+      if (p.verdict.ok) {
+        emit(cs, cs + p.end, p.verdict.type);
+        return cs + p.end;
+      }
+    }
+  }
+  if (rule.retry?.suffixes) {
+    for (let i = 1; i < groups.length; i++) {
+      let from = groups[i]?.start ?? 0;
+      if (digitsIn(from, c.length) < minDigits) break;
+      const lead = c[from - 1];
+      if (from > 0 && (lead === '+' || lead === '(')) from--;
+      if (allShort) {
+        const g = c.slice(groups[i]?.start ?? 0, groups[i]?.end ?? 0);
+        const exempt = lead === '+' || lead === '(' || (g.length === 2 && g.startsWith('0'));
+        if (!exempt) continue;
+      }
+      const s = tryAt(from, c.length);
+      if (s.verdict.ok) {
+        const lead = tryAt(0, groups[i - 1]?.end ?? 0);
+        if (net && netOk(0, lead.end, lead.verdict)) emit(cs, cs + lead.end, net.type);
+        emit(cs + from, cs + s.end, s.verdict.type);
+        return cs + s.end;
+      }
+    }
+  }
+  if (net && netOk(0, whole.end, whole.verdict)) {
+    emit(cs, cs + whole.end, net.type);
+    return cs + whole.end;
+  }
+  return ce;
+}
+
+function scanRule(text: string, rule: PatternRule, state: State): string {
+  const re = scanner(rule.regex, rule.flags);
+  const w = new Rewriter(text);
+  const emit = (start: number, end: number, type: string): void => {
+    w.replace(start, end, patternToken(state, type, text.slice(start, end)));
+  };
+  let pos = 0;
+  while (pos <= text.length) {
+    re.lastIndex = pos;
+    const m = re.exec(text);
+    if (!m) break;
+    const end = m.index + m[0].length;
+    if (end === m.index) {
+      pos = end + 1; // never happens with rules.json patterns; guards against an empty match loop
+      continue;
+    }
+    if (rule.retry) {
+      pos = processCandidate(text, m.index, end, rule, emit);
+      continue;
+    }
+    const span = m.indices?.[rule.group];
+    if (span) {
+      const verdict = acceptMatch(text.slice(span[0], span[1]), rule.type, rule.accept);
+      if (verdict.ok) emit(span[0], span[1], verdict.type);
+    }
+    pos = end;
+  }
+  state.redactions += w.count;
+  return w.finish();
+}
+
+function scanName(text: string, entry: NameEntry, state: State): string {
+  const w = new Rewriter(text);
+  entry.re.lastIndex = 0;
+  for (const m of text.matchAll(entry.re)) {
+    if (m[0] === '') continue;
+    w.replace(m.index, m.index + m[0].length, entry.token);
+    state.mapping[entry.token] = entry.name;
+  }
+  state.redactions += w.count;
+  return w.finish();
 }
 
 const PATTERNS = new Map(RULES.patterns.map((p) => [p.id, p]));
 
-/** Applies the Redaction Shield. The result mapping is token -> original. */
-export function redact(input: string, ctx: RedactionContext): RedactionResult {
-  let text = preprocess(input);
-  let redactions = 0;
-  const mapping: TokenMapping = {};
-  const counters = new Map<string, number>();
-  const byValue = new Map<string, string>(); // `${type}\u0000${value}` -> token
-
-  const patternToken = (type: string, value: string): string => {
-    const key = `${type}\u0000${value}`;
-    const existing = byValue.get(key);
-    if (existing) return existing;
-    const n = (counters.get(type) ?? 0) + 1;
-    counters.set(type, n);
-    const token = `[${type}_${String(n)}]`;
-    byValue.set(key, token);
-    mapping[token] = value;
-    return token;
-  };
-
+function runPipeline(input: string, names: readonly NameEntry[], state: State): string {
+  let text = input;
   for (const step of RULES.pipeline) {
     if (step === 'NAMES') {
-      for (const entry of buildNames(ctx)) {
-        const r = replaceAll(text, nameRegex(entry.name), 0, () => {
-          mapping[entry.token] = entry.name;
-          return entry.token;
-        });
-        text = r.text;
-        redactions += r.count;
-      }
+      for (const entry of names) text = scanName(text, entry, state);
       continue;
     }
     const rule = PATTERNS.get(step);
     if (!rule) throw new Error(`rules.json pipeline step without pattern: ${step}`);
-    const r = replaceAll(text, scanner(rule.regex, rule.flags), rule.group, (original) => {
-      const type = acceptMatch(original, rule.type, rule.accept);
-      return type === null ? null : patternToken(type, original);
-    });
-    text = r.text;
-    redactions += r.count;
+    text = scanRule(text, rule, state);
   }
+  return text;
+}
 
-  return { text, redactions, mapping };
+function blockedMany(count: number, reason: BlockedReason): RedactionManyResult {
+  return {
+    texts: Array.from({ length: count }, () => ''),
+    redactions: 0,
+    mapping: {},
+    blocked: true,
+    blockedReason: reason,
+  };
+}
+
+/**
+ * Redacts several texts with ONE mapping and numbering (the same value gets the same token
+ * in every text). Use it for compaction lines: each line is checked against the input cap on
+ * its own. Never throws; see rules.json failClosed.
+ */
+export function redactAll(inputs: readonly string[], ctx: RedactionContext): RedactionManyResult {
+  try {
+    if (inputs.some((s) => s.length > MAX_INPUT_CHARS)) {
+      return blockedMany(inputs.length, 'input-too-long');
+    }
+    const state: State = { redactions: 0, mapping: {}, counters: new Map(), byValue: new Map() };
+    const names = buildNames(ctx);
+    const texts: string[] = [];
+    for (const input of inputs) {
+      const pre = preprocess(input);
+      if (pre.length > MAX_INPUT_CHARS) return blockedMany(inputs.length, 'input-too-long');
+      texts.push(runPipeline(pre, names, state));
+    }
+    return { texts, redactions: state.redactions, mapping: state.mapping, blocked: false };
+  } catch (e) {
+    return blockedMany(
+      inputs.length,
+      e instanceof RedactionBlockedError ? e.reason : 'internal-error',
+    );
+  }
+}
+
+/** Applies the Redaction Shield. The result mapping is token -> original. Never throws. */
+export function redact(input: string, ctx: RedactionContext): RedactionResult {
+  const r = redactAll([input], ctx);
+  const result: RedactionResult = {
+    text: r.texts[0] ?? '',
+    redactions: r.redactions,
+    mapping: r.mapping,
+    blocked: r.blocked,
+  };
+  if (r.blockedReason) result.blockedReason = r.blockedReason;
+  return result;
 }
 
 /**
@@ -420,7 +778,8 @@ export function acceptAssistNames(text: string, candidates: unknown): string[] {
 
 /**
  * Text placed inside <note>...</note> on the cloud path. The delimiter guard is part of
- * preprocess (it runs before redaction), so this is redact(note).
+ * preprocess (it runs before redaction), so this is redact(note). If the result is
+ * blocked, the note must not go to the cloud.
  */
 export function prepareCloudNote(note: string, ctx: RedactionContext): RedactionResult {
   return redact(note, ctx);
