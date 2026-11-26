@@ -1,0 +1,25 @@
+# Dependabot version updates (MASTER_GUIDE 14.5; PLAN P1-Q1). Free on GitHub.
+# Opens PRs only after the repo is pushed; nothing here needs secrets.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /shared
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /firebase
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  # TODO(android-dev): add "gradle" for /android once the Gradle project exists.
