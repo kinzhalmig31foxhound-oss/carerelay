@@ -45,6 +45,8 @@ function allRegexes(): [string, string, string][] {
     ["NAME مایا", sampleNameRegex("مایا"), rules.names.flags],
     ["red-flags.stripInvisible", redFlagsFile.stripInvisible.regex, redFlagsFile.stripInvisible.flags],
   ];
+  const vg = rules.patterns.find((p: any) => p.id === "PHONE").vitalsGuard;
+  out.push(["PHONE.vitalsGuard.keyword", vg.keywordRegex, vg.keywordFlags], ["PHONE.vitalsGuard.boundary", vg.sentenceBoundaryRegex, vg.sentenceBoundaryFlags]);
   for (const p of rules.patterns) {
     out.push([p.id, p.regex, p.flags]);
     for (const [i, r] of (p.accept?.requireAnyRegex ?? []).entries()) out.push([`${p.id}.requireAnyRegex[${i}]`, r, p.accept.requireAnyFlags ?? "u"]);
@@ -164,7 +166,7 @@ describe("N2: bounded repetition, input cap, fail closed (rules.json v5)", () =>
 describe("N1, N4, N5, N7, N8, N10 contract", () => {
   const P = Object.fromEntries(rules.patterns.map((p: any) => [p.id, p]));
   it("N1: candidate algorithm, trim, retry and safety net are documented", () => {
-    expect(rules.candidates.algorithm).toHaveLength(6);
+    expect(rules.candidates.algorithm).toHaveLength(7); // 1, 1b (vitals guard), 2-6
     expect(P.CARD.retry).toMatchObject({ prefixes: true, suffixes: false });
     expect(P.PHONE.retry).toMatchObject({ prefixes: true, suffixes: true });
     expect(P.PHONE.trimTrailingShortGroups).toMatchObject({ maxGroupDigits: 2, minPrefixDigits: 10, minPrefixDigitsForOneSingleDigit: 7, separatorMustContain: " " });
@@ -207,6 +209,23 @@ describe("N1, N4, N5, N7, N8, N10 contract", () => {
     expect("«note this»".replace(tag, "")).toBe("«note this»");
     expect(pre.foldDigitLookalikes.minRunLength).toBe(3);
   });
+  it("VITALS: guard documented; keyword list, value cap and phone signals as agreed", () => {
+    const vg = P.PHONE.vitalsGuard;
+    const kw = new RegExp(vg.keywordRegex, vg.keywordFlags.replace("g", ""));
+    for (const k of ["BP", "blood pressure", "pulse", "HR", "sugar", "glucose", "temp", "SpO2", "sats", "readings"]) expect(kw.test(`x ${k} 1`), k).toBe(true);
+    for (const k of ["BPM2", "temporary", "sat", "bp1"]) expect(kw.test(`x ${k} 1`), k).toBe(false);
+    expect(vg.vitalGroup).toEqual({ minDigits: 1, maxDigits: 3, maxValue: 300, leadingZeroIsPhone: true });
+    expect(vg.phoneWindow).toEqual({ maxGroups: 3, minDigits: 10, minGroupDigits: 3, maxGroupDigits: 4, minLastGroupDigits: 4 });
+    const bd = new RegExp(vg.sentenceBoundaryRegex, vg.sentenceBoundaryFlags);
+    expect("a. b".match(bd)).not.toBeNull();
+    expect("37.5 a\nb".match(bd)).toBeNull(); // decimal point and a single newline are not boundaries
+    expect("a\n\nb".match(bd)).not.toBeNull(); // a blank line is
+    expect(rules.candidates.algorithm[1]).toMatch(/^1b\. PHONE vitalsGuard/);
+    expect(rules.neverRedact).toMatch(/BP 120 80 130 85 125 82/);
+    const vit = redaction.extraCases.filter((c: any) => c.covers.startsWith("VITALS"));
+    expect(vit.filter((c: any) => c.expected.redactions === 0).length).toBeGreaterThanOrEqual(8);
+    expect(vit.filter((c: any) => Object.keys(c.expected.mapping).length > 0).length).toBeGreaterThanOrEqual(8);
+  });
   it.each(["N1", "N2", "N4", "N5", "N7", "N8", "N10"])("%s has vectors", (f) => {
     const all = [...redaction.extraCases, ...(redaction.blockedCases ?? [])];
     expect(all.filter((c: any) => c.covers.startsWith(`${f}:`) || c.covers.startsWith(`${f} `) || c.covers.startsWith(`${f}/`)).length).toBeGreaterThanOrEqual(3);
@@ -221,6 +240,6 @@ describe("N1, N4, N5, N7, N8, N10 contract", () => {
     expect(readJson("test-vectors/injection.json").cases).toHaveLength(40);
     const ids = new Set(redaction.extraCases.map((c: any) => c.id));
     expect(ids.size).toBe(redaction.extraCases.length);
-    for (let n = 1; n <= 175; n++) expect(ids.has(`RX${String(n).padStart(2, "0")}`), String(n)).toBe(true);
+    for (let n = 1; n <= 196; n++) expect(ids.has(`RX${String(n).padStart(2, "0")}`), String(n)).toBe(true);
   });
 });

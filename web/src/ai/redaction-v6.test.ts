@@ -15,6 +15,7 @@ import {
   processCandidate,
   restore,
   trimTrailingShortGroups,
+  vitalsCore,
 } from './redaction';
 import type { PatternRule } from './redaction';
 import type { BlockedReason, RedactionContext, TokenMapping } from './types';
@@ -251,5 +252,38 @@ describe('v5 preprocess and name details', () => {
     expect(run(noRetry, '0800 1200 1600 2000 1300')).toEqual([]);
     // With the real rule the prefix retry wins first.
     expect(run(phone, '0300 1234567 12 3456')).toEqual([[0, 12, 'PHONE']]);
+  });
+});
+
+describe('vitals guard (rules.json PHONE.vitalsGuard)', () => {
+  const guard = rulesJson.patterns.find((p) => p.id === 'PHONE')?.vitalsGuard;
+  if (!guard) throw new Error('rules.json PHONE.vitalsGuard missing');
+  const core = (c: string): string | null => {
+    const r = vitalsCore(c, guard);
+    return r ? c.slice(r[0], r[1]) : null;
+  };
+  it('all-vital candidates have no core', () => {
+    expect(core('120 80 130 85 125 82')).toBeNull();
+    expect(core('98.6 99.1 100.2')).toBeNull();
+    expect(core('300 299 1')).toBeNull();
+  });
+  it('phone signals form the core: leading 0, 4+ digit groups, 3-3-4 windows, + and (', () => {
+    expect(core('120 80 0300 1234567 130 85')).toBe('0300 1234567');
+    expect(core('72 80 212 555 1234 76 90')).toBe('212 555 1234');
+    expect(core('120 80 (051) 234 5678 130')).toBe('(051) 234 5678');
+    expect(core('72 80 (212) 555 1234')).toBe('(212) 555 1234'); // '+' never occurs inside a PHONE candidate
+    expect(core('72 080 76')).toBe('080'); // 2+ digits with a leading 0 is never a vital value
+    expect(core('120 301 80')).toBe('301'); // above maxValue
+  });
+  it('a group after a sentence boundary is not vital', () => {
+    const r = vitalsCore('80. 120 80 130', guard, (pos) => pos < 3);
+    expect(r).toEqual([4, 14]);
+  });
+  it('end to end: vitals stay, phones inside go, keyword and sentence scope', () => {
+    expect(redact('BP 120 80 130 85 125 82', ctx).text).toBe('BP 120 80 130 85 125 82');
+    expect(redact('bp 120 80 0300 1234567 130 85', ctx).text).toBe('bp 120 80 [PHONE_1] 130 85');
+    expect(redact('Ref 120 80 130 85 125', ctx).text).toBe('Ref [PHONE_1]');
+    expect(redact('BP 120/80. 120 80 130 85 125', ctx).text).toBe('BP 120/80. [PHONE_1]');
+    expect(redact('Pulse 72 80; 212 555 1234', ctx).text).toBe('Pulse 72 80; [PHONE_1]');
   });
 });

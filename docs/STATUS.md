@@ -19,6 +19,7 @@ _Updated after every finished task. If a session stops, the next one starts with
 - ai-hybrid-engineer: vitals-list guard (BP lists not over-redacted) — shared/ + web/src/ai uncommitted until verified.
 
 ## Blocked / waiting on owner
+- 28 Nov 03:40 PKT — **HC2 on dev DONE, verified by CLI/API (read-only):** Firestore (default) eur3 Standard Native, live rules deny-all; Auth Anonymous + Email/Password on, email-enumeration protection on, localhost authorized; APIs firebasevertexai, generativelanguage, firebaseappcheck enabled; billing disabled. Still pending: B1 debug token (when app runs), and all of HC2 on **prod** (Firestore API not yet enabled there).
 - **HC2 console** (both projects): Firestore (eur3, production mode), Authentication (Anonymous + Email/Password), AI Logic (Gemini Developer API only). Then: reCAPTCHA Enterprise web key + App Check debug token registration.
 
 ## Next step

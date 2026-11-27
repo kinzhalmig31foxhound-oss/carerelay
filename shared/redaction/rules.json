@@ -411,7 +411,7 @@
           "note": "v4 (review M4): long grouped numbers (cards that fail Luhn, odd groupings, two phones separated only by a space) are redacted as ID. Lists of short readings (7.8 8.1 9.2 ..., 72 80 76 90 ...) have 1-2 digit groups and stay unchanged."
         }
       },
-      "note": "Accept order (each step can reject with the reason in brackets): digits < minDigits [min]; rejectIfAllGroupsShort [short]; rejectIfEveryGroupIsTime [time]; digits > maxDigits -> overflow rule: ID, else [overflow]; rejectIfWholeMatch [date]; requireOneOf [oneOf]; else PHONE. v5: the candidate is first trimmed (trimTrailingShortGroups); a rejected candidate is retried (see \"candidates\") and then the safetyNet applies. The repetition is bounded ({5,40}, at most 42 characters per candidate) so a candidate and its retries cost O(1); longer digit-and-space runs are scanned as consecutive candidates. Bare digit runs without separators, '+', '(' or a leading 0 fall through to ID_DIGITS.",
+      "note": "Accept order (each step can reject with the reason in brackets): digits < minDigits [min]; rejectIfAllGroupsShort [short]; rejectIfEveryGroupIsTime [time]; digits > maxDigits -> overflow rule: ID, else [overflow]; rejectIfWholeMatch [date]; requireOneOf [oneOf]; else PHONE. v5: the candidate is first trimmed (trimTrailingShortGroups); a rejected candidate is retried (see \"candidates\") and then the safetyNet applies. The repetition is bounded ({5,40}, at most 42 characters per candidate) so a candidate and its retries cost O(1); longer digit-and-space runs are scanned as consecutive candidates. Bare digit runs without separators, '+', '(' or a leading 0 fall through to ID_DIGITS. v5 follow-up: vitalsGuard (step 0 of \"candidates\") keeps spaced vital-sign lists after a vitals keyword.",
       "trimTrailingShortGroups": {
         "maxGroupDigits": 2,
         "minPrefixDigits": 10,
@@ -429,6 +429,28 @@
         "minDigitsInFirstThreeGroups": 10,
         "rule": "after all retries failed: if accept rejected the (trimmed) candidate with reason \"overflow\" (more than maxDigits digits and the overflow condition failed because some later group has < 3 digits) and its first three digit groups hold >= minDigitsInFirstThreeGroups digits in total, it is redacted as [ID_n]. Time lists, dates and short-reading lists are rejected for other reasons and are never caught by the net.",
         "decision": "v5 (review N1): fail closed for long phone-like numbers."
+      },
+      "vitalsGuard": {
+        "keywordRegex": "(?<![\\p{L}\\p{N}])(?:BP|blood[\\t ]+pressure|pulse|HR|heart[\\t ]+rate|sugar|glucose|temp|temperature|SpO2|sats|readings?)(?![\\p{L}\\p{N}])",
+        "keywordFlags": "giu",
+        "sentenceBoundaryRegex": "[.!?;][\\t\\n\\x0B\\f\\r ]|\\n[\\t\\x0B\\f\\r ]*\\n",
+        "sentenceBoundaryFlags": "gu",
+        "vitalGroup": {
+          "minDigits": 1,
+          "maxDigits": 3,
+          "maxValue": 300,
+          "leadingZeroIsPhone": true
+        },
+        "phoneWindow": {
+          "maxGroups": 3,
+          "minDigits": 10,
+          "minGroupDigits": 3,
+          "maxGroupDigits": 4,
+          "minLastGroupDigits": 4
+        },
+        "context": "a PHONE candidate starting at position cs is in a vitals sentence when some keywordRegex match ends at or before cs and no sentenceBoundaryRegex match ends after that keyword match and at or before cs (sentence boundary = . ! ? ; followed by whitespace, or a blank line; a single newline and a decimal point do not end the sentence). Matches are computed once on the text that the PHONE step scans.",
+        "rule": "step 0 of \"candidates\", PHONE only, applied when the start of the candidate C is in a vitals sentence and C does not start with + or (. Digit groups of C are \"vital\" when the start of the group is itself in a vitals sentence (a sentence boundary inside C ends the context for the groups after it) and they have minDigits..maxDigits digits, value <= maxValue, and (leadingZeroIsPhone) do not have 2+ digits with a leading 0. Then every window of 1..phoneWindow.maxGroups consecutive groups that each have minGroupDigits..maxGroupDigits digits, whose last group has >= minLastGroupDigits digits, and that together hold >= phoneWindow.minDigits digits is marked non-vital (a phone written 3-3-4, 4-3-4 or 3-4-4 such as 212 555 1234; a following vital like 130 is not pulled in). If no group is non-vital, C is left unchanged and scanning resumes at the end of C. Otherwise the core = C from the first non-vital group (one directly preceding + or ( included) to the end of the last non-vital group; if the core is shorter than C, steps 2-6 run on the core instead of C (the leading vitals stay unchanged; scanning resumes where steps 2-6 say, so trailing vitals are scanned again and stay). A group of 7+ digits, a group with a leading 0, a + or ( start, or 10+ digits in <= 3 groups of 3-4 digits ending in a 4-digit group is therefore always treated as a phone.",
+        "decision": "v5 / shared VERSION 6 (unreleased, coordinator follow-up): spaced vital-sign lists (\"BP 120 80 130 85 125 82\") are kept for the digest; real phones inside them are still redacted."
       }
     },
     {
@@ -439,9 +461,9 @@
       "group": 0
     }
   ],
-  "neverRedact": "times (9:30, 9.30), doses and short numbers (2 tablets, 500 mg), also directly after a phone number (0300 123 4567 2 tablets), blood pressure (120/80, 130/85), lists of short readings (72 80 76 90, 7.8 8.1 9.2), plain years and dates not after a DOB keyword, ISO dates (2026-12-03) and dotted/dashed short dates (03.12.2026).",
+  "neverRedact": "times (9:30, 9.30), doses and short numbers (2 tablets, 500 mg), also directly after a phone number (0300 123 4567 2 tablets), blood pressure (120/80, 130/85), lists of short readings (72 80 76 90, 7.8 8.1 9.2), spaced vital-sign lists after a vitals keyword in the same sentence (BP 120 80 130 85 125 82, values <= 300), plain years and dates not after a DOB keyword, ISO dates (2026-12-03) and dotted/dashed short dates (03.12.2026).",
   "restore": "one left-to-right pass over tokenRegex|escapedTokenRegex: a token present in the request mapping -> its original; an escaped token (\uFF3BTYPE_n\uFF3D) -> the literal ASCII [TYPE_n] the user typed; unknown tokens are left as-is. The mapping lives in memory only for the request.",
-  "acceptedRisks": "Best-effort only, not detected (log in SECURITY.md): spelled-out or split identifiers (W-a-r-d 7, \"zero three zero zero ...\"), names not in the circle or Private words list (6.6 step 3 AI assist covers some), lowercase or numberless addresses and city names, lowercase IBANs, obfuscated emails with unusual TLDs written as \"x at y.tld\", other scripts' transliterations of a configured name. v5: domains with more than 10 labels and address chains longer than 6 components are matched only in part; 13+ digit international numbers written in 1-2 digit pairs after a 4-digit prefix (0033 1 23 45 67 89) may keep their last pair visible; long space-separated blood-pressure lists (120 80 130 85 125 ...) may be redacted as PHONE (over-redaction); Arabic presentation forms (U+FB50-U+FEFF) and combining marks inserted inside Latin names are not folded; HTML entities (&lt;/note&gt;) are not decoded (they are not the prompt delimiter).",
+  "acceptedRisks": "Best-effort only, not detected (log in SECURITY.md): spelled-out or split identifiers (W-a-r-d 7, \"zero three zero zero ...\"), names not in the circle or Private words list (6.6 step 3 AI assist covers some), lowercase or numberless addresses and city names, lowercase IBANs, obfuscated emails with unusual TLDs written as \"x at y.tld\", other scripts' transliterations of a configured name. v5: domains with more than 10 labels and address chains longer than 6 components are matched only in part; 13+ digit international numbers written in 1-2 digit pairs after a 4-digit prefix (0033 1 23 45 67 89) may keep their last pair visible; space-separated number lists WITHOUT a vitals keyword in the same sentence (120 80 130 85 125), or with values > 300 (glucose 350 420 380 in mg/dL), may be redacted as PHONE (over-redaction); in a vitals sentence a 3-digit group <= 300 directly next to a phone is kept only if it is not part of a 10+ digit window of 3+ digit groups; Arabic presentation forms (U+FB50-U+FEFF) and combining marks inserted inside Latin names are not folded; HTML entities (&lt;/note&gt;) are not decoded (they are not the prompt delimiter).",
   "limits": {
     "maxInputChars": 20000,
     "unit": "UTF-16 code units: JS string.length, Java String.length(). Checked on every input before preprocessing and again after preprocessing (NFC can lengthen text).",
@@ -464,6 +486,7 @@
     "appliesTo": "pattern rules with a \"retry\" block (CARD, PHONE). Every other rule: a rejected match is left unchanged and scanning continues after the whole match.",
     "algorithm": [
       "1. scanning: find the next match at or after the resume position (JS: re.lastIndex = pos; re.exec(text). Java: matcher.find(pos); lookbehind sees the text before pos in both).",
+      "1b. PHONE vitalsGuard (see PHONE.vitalsGuard): in a vitals sentence, an all-vital candidate is left unchanged, otherwise steps 2-6 run on the core between the first and last phone-like group.",
       "2. C = the match (group 0). T = trimTrailingShortGroups(C) if the rule has it, else C. If accept(T) gives a TYPE: replace T, resume at the end of T.",
       "3. prefixes (retry.prefixes): with C's digit groups g1..gk, for j = k-1 down to 1: P = C from its first character to the end of gj; P' = trim(P); if accept(P') gives a TYPE: replace P', resume at the end of P' (the rest of C is scanned again as normal text).",
       "4. suffixes (retry.suffixes): for i = 2 up to k: S = C from the start of gi (one directly preceding '+' or '(' is included) to its end; S' = trim(S); if accept(S') gives a TYPE: first, if L = trim(C up to the end of g(i-1)) qualifies for the safetyNet it is replaced by an ID token; then replace S', resume at the end of S'.",

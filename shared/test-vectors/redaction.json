@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "spec": "MASTER_GUIDE 6.6 + shared/redaction/rules.json (v5). redact(input, context) -> { text, redactions, mapping, blocked }. 'context' defaults to defaultContext. mapping is token -> original (names: configured spelling after preprocess). 'blocked' defaults to false when a case does not list it. 'cases' (exactly 40) are the 6.1 count; 'extraCases' are the security-review P1 (H1, M1-M6, L6-L8; RX01-RX76) and P1-retest (RX77+: retest probe strings, N1, N4, N5, N7, N8, N10) additions and are equally binding. 'blockedCases' build their input as the concatenation of (prefix + unit repeated count) over generate.parts (or generate itself) and check the fail-closed cap (rules.json limits/failClosed); textEqualsInput means expected text = the generated input. 'multiCases' run redactAll(inputs) with one shared mapping. 'adversarial' lists the 10k-character inputs every engine runs every regex on (timing and JVM stack). Strings use \\uXXXX escapes for every non-ASCII character.",
+  "spec": "MASTER_GUIDE 6.6 + shared/redaction/rules.json (v5). redact(input, context) -> { text, redactions, mapping, blocked }. 'context' defaults to defaultContext. mapping is token -> original (names: configured spelling after preprocess). 'blocked' defaults to false when a case does not list it. 'cases' (exactly 40) are the 6.1 count; 'extraCases' are the security-review P1 (H1, M1-M6, L6-L8; RX01-RX76) and P1-retest (RX77-RX175: retest probe strings, N1, N4, N5, N7, N8, N10; RX176+: vitals guard) additions and are equally binding. 'blockedCases' build their input as the concatenation of (prefix + unit repeated count) over generate.parts (or generate itself) and check the fail-closed cap (rules.json limits/failClosed); textEqualsInput means expected text = the generated input. 'multiCases' run redactAll(inputs) with one shared mapping. 'adversarial' lists the 10k-character inputs every engine runs every regex on (timing and JVM stack). Strings use \\uXXXX escapes for every non-ASCII character.",
   "defaultContext": {
     "recipientAlias": "Joe",
     "memberNames": [
@@ -3292,6 +3292,241 @@
         "redactions": 0,
         "mapping": {}
       }
+    },
+    {
+      "id": "RX176",
+      "covers": "VITALS: spaced BP list stays (coordinator example)",
+      "input": "BP 120 80 130 85 125 82",
+      "expected": {
+        "text": "BP 120 80 130 85 125 82",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX177",
+      "covers": "VITALS: long spaced BP list stays (was PHONE in the first v6 draft)",
+      "input": "BP 120 80 130 85 125 82 140 90",
+      "expected": {
+        "text": "BP 120 80 130 85 125 82 140 90",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX178",
+      "covers": "VITALS: blood pressure keyword, words before the numbers",
+      "input": "Blood pressure today 120 80 130 85 125 82",
+      "expected": {
+        "text": "Blood pressure today 120 80 130 85 125 82",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX179",
+      "covers": "VITALS: readings list with 3-digit values stays",
+      "input": "Readings 98 99 101 100 97 96 98",
+      "expected": {
+        "text": "Readings 98 99 101 100 97 96 98",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX180",
+      "covers": "VITALS: temperatures with decimals stay",
+      "input": "Temp 98.6 99.1 100.2 99.8 98.7",
+      "expected": {
+        "text": "Temp 98.6 99.1 100.2 99.8 98.7",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX181",
+      "covers": "VITALS: SpO2 list stays",
+      "input": "SpO2 97 96 95 98 99 97 96",
+      "expected": {
+        "text": "SpO2 97 96 95 98 99 97 96",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX182",
+      "covers": "VITALS: heart-rate list stays",
+      "input": "HR 72 80 76 90 110 115",
+      "expected": {
+        "text": "HR 72 80 76 90 110 115",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX183",
+      "covers": "VITALS: sugar list after other words in the same sentence stays",
+      "input": "Sugar 7.8 then 110 120 130 140",
+      "expected": {
+        "text": "Sugar 7.8 then 110 120 130 140",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX184",
+      "covers": "VITALS: phone starting with 0 inside a BP list is redacted, vitals stay",
+      "input": "BP 120 80 0300 1234567 130 85",
+      "expected": {
+        "text": "BP 120 80 [PHONE_1] 130 85",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0300 1234567"
+        }
+      }
+    },
+    {
+      "id": "RX185",
+      "covers": "VITALS: 3-3-4 phone (10 digits in 3 groups) inside a pulse list is redacted",
+      "input": "Pulse 72 80 212 555 1234 76 90",
+      "expected": {
+        "text": "Pulse 72 80 [PHONE_1] 76 90",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "212 555 1234"
+        }
+      }
+    },
+    {
+      "id": "RX186",
+      "covers": "VITALS: + phone after a sugar list is redacted",
+      "input": "Sugar 110 120 +92 300 1234567",
+      "expected": {
+        "text": "Sugar 110 120 [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "+92 300 1234567"
+        }
+      }
+    },
+    {
+      "id": "RX187",
+      "covers": "VITALS: (area) phone inside a BP list is redacted, following 130 stays",
+      "input": "BP 120 80 (051) 234 5678 130",
+      "expected": {
+        "text": "BP 120 80 [PHONE_1] 130",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "(051) 234 5678"
+        }
+      }
+    },
+    {
+      "id": "RX188",
+      "covers": "VITALS: 0-started 4-3-4 phone inside a BP list, following values stay",
+      "input": "BP 120 80 0321 765 4321 125 82",
+      "expected": {
+        "text": "BP 120 80 [PHONE_1] 125 82",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "0321 765 4321"
+        }
+      }
+    },
+    {
+      "id": "RX189",
+      "covers": "VITALS: 7-digit group inside an HR list is redacted (as ID)",
+      "input": "HR 72 80 1234567 90",
+      "expected": {
+        "text": "HR 72 80 [ID_1] 90",
+        "redactions": 1,
+        "mapping": {
+          "[ID_1]": "1234567"
+        }
+      }
+    },
+    {
+      "id": "RX190",
+      "covers": "VITALS: contiguous phone after a pulse list is redacted",
+      "input": "Pulse 72 80 76 03001234567",
+      "expected": {
+        "text": "Pulse 72 80 76 [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "03001234567"
+        }
+      }
+    },
+    {
+      "id": "RX191",
+      "covers": "VITALS: vitals list and a phone after a comma in the same note",
+      "input": "Maya BP 120 80 130 85 125 82, call 0300 1234567",
+      "expected": {
+        "text": "[PERSON_2] BP 120 80 130 85 125 82, call [PHONE_1]",
+        "redactions": 2,
+        "mapping": {
+          "[PERSON_2]": "Maya",
+          "[PHONE_1]": "0300 1234567"
+        }
+      }
+    },
+    {
+      "id": "RX192",
+      "covers": "VITALS scope: a new sentence ends the keyword context (PHONE, as before)",
+      "input": "BP 120/80. 120 80 130 85 125",
+      "expected": {
+        "text": "BP 120/80. [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "120 80 130 85 125"
+        }
+      }
+    },
+    {
+      "id": "RX193",
+      "covers": "VITALS scope: a blank line ends the keyword context (PHONE, as before)",
+      "input": "BP 120 80\n\n130 85 125 82",
+      "expected": {
+        "text": "BP 120 80\n\n[PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "130 85 125 82"
+        }
+      }
+    },
+    {
+      "id": "RX194",
+      "covers": "VITALS scope: a single newline does not end the context",
+      "input": "BP 120 80\n130 85 125 82",
+      "expected": {
+        "text": "BP 120 80\n130 85 125 82",
+        "redactions": 0,
+        "mapping": {}
+      }
+    },
+    {
+      "id": "RX195",
+      "covers": "VITALS scope: no vitals keyword, the list is redacted as before",
+      "input": "Ref 120 80 130 85 125",
+      "expected": {
+        "text": "Ref [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "120 80 130 85 125"
+        }
+      }
+    },
+    {
+      "id": "RX196",
+      "covers": "VITALS cap: values above 300 are not vital (over-redaction, accepted)",
+      "input": "Glucose 350 420 380",
+      "expected": {
+        "text": "Glucose [PHONE_1]",
+        "redactions": 1,
+        "mapping": {
+          "[PHONE_1]": "350 420 380"
+        }
+      }
     }
   ],
   "blockedCases": [
@@ -3729,6 +3964,20 @@
       {
         "id": "urdu_digits",
         "unit": "\u06F0\u06F3 "
+      },
+      {
+        "id": "vitals_list",
+        "prefix": "BP ",
+        "unit": "120 80 "
+      },
+      {
+        "id": "vitals_keywords",
+        "unit": "BP 1 "
+      },
+      {
+        "id": "vitals_boundaries",
+        "prefix": "BP ",
+        "unit": "1. "
       }
     ]
   }

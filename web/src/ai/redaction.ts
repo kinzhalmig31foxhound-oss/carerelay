@@ -59,6 +59,27 @@ export interface PatternRule {
   retry?: { prefixes: boolean; suffixes: boolean };
   trimTrailingShortGroups?: TrimRule;
   safetyNet?: { type: string; minDigitsInFirstThreeGroups: number };
+  vitalsGuard?: VitalsGuard;
+}
+
+interface VitalsGuard {
+  keywordRegex: string;
+  keywordFlags: string;
+  sentenceBoundaryRegex: string;
+  sentenceBoundaryFlags: string;
+  vitalGroup: {
+    minDigits: number;
+    maxDigits: number;
+    maxValue: number;
+    leadingZeroIsPhone: boolean;
+  };
+  phoneWindow: {
+    maxGroups: number;
+    minDigits: number;
+    minGroupDigits: number;
+    maxGroupDigits: number;
+    minLastGroupDigits: number;
+  };
 }
 
 interface RulesFile {
@@ -572,6 +593,73 @@ export function processCandidate(
   ce: number,
   rule: PatternRule,
   emit: (start: number, end: number, type: string) => void,
+  inVitalsSentence: (pos: number) => boolean = () => false,
+): number {
+  const guard = rule.vitalsGuard;
+  if (guard && inVitalsSentence(cs)) {
+    const c = text.slice(cs, ce);
+    if (!c.startsWith('+') && !c.startsWith('(')) {
+      const core = vitalsCore(c, guard, (rel) => inVitalsSentence(cs + rel));
+      if (!core) return ce; // every group is a vital-sign value: unchanged
+      if (core[0] > 0 || core[1] < c.length) {
+        return processSpan(text, cs + core[0], cs + core[1], rule, emit);
+      }
+    }
+  }
+  return processSpan(text, cs, ce, rule, emit);
+}
+
+/**
+ * rules.json PHONE.vitalsGuard: the [start, end) of the phone-like core of candidate c (from the
+ * first to the last non-vital digit group), or null when every group is a vital-sign value.
+ */
+export function vitalsCore(
+  c: string,
+  guard: VitalsGuard,
+  inVitalsSentence: (pos: number) => boolean = () => true,
+): [number, number] | null {
+  const groups = digitGroups(c);
+  const v = guard.vitalGroup;
+  const phone = groups.map((g) => {
+    const d = c.slice(g.start, g.end);
+    const vital =
+      inVitalsSentence(g.start) &&
+      d.length >= v.minDigits &&
+      d.length <= v.maxDigits &&
+      Number(d) <= v.maxValue &&
+      !(v.leadingZeroIsPhone && d.length >= 2 && d.startsWith('0'));
+    return !vital;
+  });
+  const w = guard.phoneWindow;
+  for (let i = 0; i < groups.length; i++) {
+    let digits = 0;
+    for (let k = i; k < Math.min(groups.length, i + w.maxGroups); k++) {
+      const g = groups[k];
+      const len = g ? g.end - g.start : 0;
+      if (len < w.minGroupDigits || len > w.maxGroupDigits) break;
+      digits += len;
+      if (digits >= w.minDigits && len >= w.minLastGroupDigits) {
+        for (let x = i; x <= k; x++) phone[x] = true;
+      }
+    }
+  }
+  const first = phone.indexOf(true);
+  const last = phone.lastIndexOf(true);
+  const a = groups[first];
+  const b = groups[last];
+  if (first < 0 || !a || !b) return null;
+  let start = a.start;
+  if (start > 0 && (c[start - 1] === '+' || c[start - 1] === '(')) start--;
+  return [start, b.end];
+}
+
+/** Steps 2-6 of rules.json "candidates" on text[cs, ce). */
+function processSpan(
+  text: string,
+  cs: number,
+  ce: number,
+  rule: PatternRule,
+  emit: (start: number, end: number, type: string) => void,
 ): number {
   const c = text.slice(cs, ce);
   const tryAt = (from: number, to: number): { end: number; verdict: Verdict } => {
@@ -637,12 +725,41 @@ export function processCandidate(
   return ce;
 }
 
+/**
+ * rules.json PHONE.vitalsGuard.context: returns a function telling whether position cs is in a
+ * vitals sentence (a keyword match ends at or before cs, with no sentence boundary after it).
+ */
+function vitalsContext(text: string, guard: VitalsGuard): (cs: number) => boolean {
+  const ends = (source: string, flags: string): number[] =>
+    Array.from(
+      text.matchAll(new RegExp(source, flags.includes('g') ? flags : `${flags}g`)),
+      (m) => m.index + m[0].length,
+    );
+  const keywords = ends(guard.keywordRegex, guard.keywordFlags);
+  const boundaries = ends(guard.sentenceBoundaryRegex, guard.sentenceBoundaryFlags);
+  const lastAtOrBefore = (list: number[], cs: number): number => {
+    let lo = 0;
+    let hi = list.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((list[mid] ?? 0) <= cs) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo > 0 ? (list[lo - 1] ?? -1) : -1;
+  };
+  return (cs) => {
+    const k = lastAtOrBefore(keywords, cs);
+    return k >= 0 && lastAtOrBefore(boundaries, cs) <= k;
+  };
+}
+
 function scanRule(text: string, rule: PatternRule, state: State): string {
   const re = scanner(rule.regex, rule.flags);
   const w = new Rewriter(text);
   const emit = (start: number, end: number, type: string): void => {
     w.replace(start, end, patternToken(state, type, text.slice(start, end)));
   };
+  const vitals = rule.vitalsGuard ? vitalsContext(text, rule.vitalsGuard) : null;
   let pos = 0;
   while (pos <= text.length) {
     re.lastIndex = pos;
@@ -654,7 +771,7 @@ function scanRule(text: string, rule: PatternRule, state: State): string {
       continue;
     }
     if (rule.retry) {
-      pos = processCandidate(text, m.index, end, rule, emit);
+      pos = processCandidate(text, m.index, end, rule, emit, vitals ?? undefined);
       continue;
     }
     const span = m.indices?.[rule.group];
