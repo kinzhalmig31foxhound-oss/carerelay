@@ -1,10 +1,14 @@
-import { lazy, Suspense } from 'react';
-import { NavLink, Outlet } from 'react-router';
-import { ChevronDown } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router';
+import { Check, ChevronDown, Plus } from 'lucide-react';
 import { strings } from '../../strings';
 import { useLayout, type LayoutClass } from '../hooks/useLayout';
 import { NAV_ITEMS } from './nav';
 import { Loading } from '../components/Loading';
+import { Sheet } from '../components/Sheet';
+import { DemoBanner, OfflineBanner } from '../components/Banner';
+import { useOptionalSession } from '../../app/session-context';
+import { CircleGone } from './CircleGone';
 
 // Timeline list pane is only needed in the expanded layout; keep it out of the initial bundle.
 const TimelineList = lazy(() => import('../screens/TimelineList'));
@@ -43,24 +47,105 @@ function NavItems({ variant }: { variant: 'tabs' | 'rail' }) {
 }
 
 function Header() {
+  const session = useOptionalSession();
+  const navigate = useNavigate();
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const circleName = session?.circle?.name || strings.shell.noCircle;
+  const initial = (session?.me?.displayName ?? session?.profile?.displayName ?? '')
+    .trim()
+    .charAt(0);
+  const online = session?.online ?? true;
   return (
     <header className="cr-header bg-bg border-b border-line">
       <button
         type="button"
-        className="cr-touch inline-flex items-center gap-1 rounded-button px-2 text-section font-bold text-ink"
-        aria-label={`${strings.shell.noCircle}, ${strings.shell.circleSwitcher.toLowerCase()}`}
+        className="cr-touch inline-flex min-w-0 items-center gap-1 rounded-button px-2 text-section font-bold text-ink"
+        aria-label={`${circleName}, ${strings.shell.circleSwitcher.toLowerCase()}`}
+        aria-haspopup="dialog"
+        onClick={() => {
+          setSwitcherOpen(true);
+        }}
       >
-        <span>{strings.shell.noCircle}</span>
-        <ChevronDown size={20} aria-hidden="true" />
+        <span className="truncate">{circleName}</span>
+        <ChevronDown size={20} aria-hidden="true" className="shrink-0" />
       </button>
-      <button
-        type="button"
-        className="cr-touch inline-flex items-center justify-center rounded-chip bg-surface2 font-bold text-ink"
-        aria-label={strings.shell.account}
+      <div className="flex items-center gap-2">
+        <span
+          className={`inline-flex items-center gap-1 rounded-chip px-2 py-1 text-chip font-semibold ${
+            online ? 'bg-primary-soft text-primary' : 'bg-neutral-chip text-neutral-chip-text'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`inline-block h-2 w-2 rounded-full ${online ? 'bg-primary' : 'bg-ink2'}`}
+          />
+          {online ? strings.app.shell.online : strings.app.shell.offline}
+        </span>
+        <Link
+          to="/more"
+          className="cr-touch inline-flex items-center justify-center rounded-chip bg-surface2 font-bold text-ink"
+          aria-label={strings.shell.account}
+        >
+          <span aria-hidden="true">
+            {initial ? initial.toUpperCase() : strings.shell.accountInitialFallback}
+          </span>
+        </Link>
+      </div>
+      <Sheet
+        open={switcherOpen}
+        onClose={() => {
+          setSwitcherOpen(false);
+        }}
+        title={strings.shell.circleSwitcher}
       >
-        <span aria-hidden="true">{strings.shell.accountInitialFallback}</span>
-      </button>
+        <ul className="flex flex-col gap-1">
+          {(session?.memberships ?? []).map((m) => {
+            const active = m.circleId === session?.activeCircleId;
+            return (
+              <li key={m.circleId}>
+                <button
+                  type="button"
+                  className="cr-touch flex w-full items-center justify-between gap-2 rounded-button px-3 text-left text-body text-ink hover:bg-surface2"
+                  aria-current={active ? 'true' : undefined}
+                  onClick={() => {
+                    session?.selectCircle(m.circleId);
+                    setSwitcherOpen(false);
+                  }}
+                >
+                  <span className="truncate">{m.name}</span>
+                  {active && <Check size={20} aria-hidden="true" className="text-primary" />}
+                </button>
+              </li>
+            );
+          })}
+          <li>
+            <button
+              type="button"
+              className="cr-touch flex w-full items-center gap-2 rounded-button px-3 text-left text-body font-semibold text-primary hover:bg-surface2"
+              onClick={() => {
+                setSwitcherOpen(false);
+                void navigate('/onboarding?add=1');
+              }}
+            >
+              <Plus size={20} aria-hidden="true" />
+              {strings.app.shell.addCircle}
+            </button>
+          </li>
+        </ul>
+      </Sheet>
     </header>
+  );
+}
+
+/** Banners under the header: circle deleted, offline, demo data (F2, F5). */
+function ShellBanners() {
+  const session = useOptionalSession();
+  if (!session) return null;
+  return (
+    <>
+      {!session.online && <OfflineBanner />}
+      {session.circle?.demo && <DemoBanner />}
+    </>
   );
 }
 
@@ -95,6 +180,13 @@ function Content({ layout }: { layout: LayoutClass }) {
 export function AppShell() {
   const layout = useLayout();
   const isCompact = layout === 'compact';
+  const session = useOptionalSession();
+
+  // No circle yet (first visit, or the last circle was left/deleted): onboarding first (10.1).
+  if (session?.ctx && !session.membershipsLoading && session.memberships.length === 0) {
+    return <Navigate to="/onboarding" replace />;
+  }
+  if (session?.circle?.deleted) return <CircleGone />;
 
   return (
     <div className="cr-shell" data-layout={layout}>
@@ -113,6 +205,7 @@ export function AppShell() {
 
       <div className="cr-column">
         <Header />
+        <ShellBanners />
         <main id="main" tabIndex={-1} className="cr-main">
           <Content layout={layout} />
         </main>

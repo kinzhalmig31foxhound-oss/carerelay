@@ -16,7 +16,7 @@ _Updated after every finished task. If a session stops, the next one starts with
 - 26 Nov — HC2 part: projects **prod `carerelay-hybrid-38729`**, **dev `carerelay-dev-38729`** (Spark), web + Android apps registered in both, web config in repo, `.firebaserc` aliases (default stays demo-carerelay).
 
 ## In progress
-- ai-hybrid-engineer: vitals-list guard (BP lists not over-redacted) — shared/ + web/src/ai uncommitted until verified.
+- 28 Nov ~03:50 PKT (new account, parallel agents allowed; RESCUE_PLAN scope/steps still apply): step 0 committed (6ef5aeb). `web/src/model.ts` = shared types contract (integrator-owned). Three background agents on disjoint folders: (A) `web/src/ai/` router/ondevice/settings/ledger/model-port/prompts, (B) `web/src/data/` Firestore layer + emulator test, (C) `web/src/ui/components/` presentational components. Main session integrates, then builds screens. Nothing of A/B/C is committed until integrated and the full suite is green.
 
 ## Blocked / waiting on owner
 - 28 Nov 03:40 PKT — **HC2 on dev DONE, verified by CLI/API (read-only):** Firestore (default) eur3 Standard Native, live rules deny-all; Auth Anonymous + Email/Password on, email-enumeration protection on, localhost authorized; APIs firebasevertexai, generativelanguage, firebaseappcheck enabled; billing disabled. Still pending: B1 debug token (when app runs), and all of HC2 on **prod** (Firestore API not yet enabled there).

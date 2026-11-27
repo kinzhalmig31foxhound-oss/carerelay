@@ -16,7 +16,7 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:emu": "vitest run src/firebase.emu.test.ts"
+    "test:emu": "vitest run src/firebase.emu.test.ts src/data/data.emu.test.ts"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.3.0",

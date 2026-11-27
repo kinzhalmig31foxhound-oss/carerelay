@@ -1,0 +1,197 @@
+import { useId } from 'react';
+import { CloudUpload, ListTodo, Pencil, PencilLine, TriangleExclamationPoint } from 'lucide-react';
+import type { Entry, Member } from '../../model';
+import { strings } from '../../strings';
+import { Avatar, OwnerBadge } from './Avatar';
+import { cx } from './cx';
+import { DEFAULT_LOCALE, formatShortDate, formatTime } from './dates';
+import { KindIcon } from './KindIcon';
+import { kindLabel } from './kinds';
+import { SourceChip } from './SourceChip';
+
+const s = strings.components.entry;
+
+export interface EntryCardProps {
+  entry: Entry;
+  /** The author's member doc, looked up by entry.authorUid (contract 7a). undefined = no longer a member. */
+  author: Member | undefined;
+  /** Another member has the same normalised name: add "(joined 26 Nov)". */
+  nameCollision?: boolean;
+  onSourceClick?: (entry: Entry) => void;
+  onEdit?: (entry: Entry) => void;
+  canEdit: boolean;
+  /** Highlight as the selected card (expanded two-pane layout). */
+  selected?: boolean;
+  locale?: string;
+  /** Heading level used for the card title (default 3, under a day header h2). */
+  headingLevel?: 2 | 3 | 4;
+}
+
+/**
+ * Entry card (10.3), used everywhere: time, author (uid avatar, member name, Owner badge),
+ * items (kind icon + text + value), to-dos, red-flag marker, source chip, edited / sync markers.
+ * All entry text is rendered as React text nodes only.
+ */
+export function EntryCard({
+  entry,
+  author,
+  nameCollision = false,
+  onSourceClick,
+  onEdit,
+  canEdit,
+  selected = false,
+  locale = DEFAULT_LOCALE,
+  headingLevel = 3,
+}: EntryCardProps) {
+  const headingId = useId();
+  const Heading = `h${headingLevel}` as const;
+  const time = formatTime(entry.occurredAt, locale);
+  const name = author?.displayName ?? entry.authorName;
+  const suffix = !author
+    ? s.formerMember
+    : nameCollision && author.joinedAt
+      ? s.joined(formatShortDate(author.joinedAt, locale))
+      : null;
+
+  return (
+    <article
+      aria-labelledby={headingId}
+      data-entry-id={entry.id}
+      className={cx(
+        '@container flex min-h-24 flex-col gap-3 rounded-card border bg-surface p-4 animate-[cr-fade-in_180ms_linear_both]',
+        selected ? 'border-2 border-primary' : 'border-line',
+      )}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <Avatar uid={entry.authorUid} name={name} />
+          <Heading id={headingId} className="min-w-0 text-small font-normal text-ink2">
+            <time
+              dateTime={entry.occurredAt.toISOString()}
+              className="font-bold text-ink tabular-nums"
+            >
+              {time}
+            </time>
+            <span aria-hidden="true"> · </span>
+            <span className="sr-only">, </span>
+            <span className="font-bold break-words text-ink">{name}</span>
+            {suffix && <span> {suffix}</span>}
+          </Heading>
+          {author?.role === 'owner' && <OwnerBadge />}
+        </div>
+        <SourceChip
+          source={entry.source}
+          onClick={
+            onSourceClick
+              ? () => {
+                  onSourceClick(entry);
+                }
+              : undefined
+          }
+          className={onSourceClick ? '-my-1.5' : undefined}
+        />
+      </div>
+
+      {entry.items.length > 0 && (
+        <ul aria-label={s.itemsLabel} className="flex flex-col gap-2">
+          {entry.items.map((item, i) => (
+            <li key={i} className="flex items-start gap-3">
+              <KindIcon kind={item.kind} framed />
+              <div className="flex min-w-0 flex-1 flex-col pt-1.5 @min-[30rem]:flex-row @min-[30rem]:items-baseline @min-[30rem]:justify-between @min-[30rem]:gap-4">
+                <span className="min-w-0 break-words text-body text-ink">
+                  <span className="sr-only">{kindLabel(item.kind)}: </span>
+                  {item.text}
+                </span>
+                {item.value && (
+                  <span className="break-words text-body font-bold text-ink tabular-nums @min-[30rem]:shrink-0 @min-[30rem]:text-right">
+                    <span className="sr-only">, </span>
+                    {item.value}
+                  </span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {entry.followUps.length > 0 && (
+        <ul aria-label={s.followUpsLabel} className="flex flex-col gap-2">
+          {entry.followUps.map((f, i) => (
+            <li
+              key={i}
+              className="flex items-start gap-2 rounded-button bg-accent-soft px-3 py-2 text-body text-ink"
+            >
+              <ListTodo size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
+              <span className="min-w-0 break-words">
+                <span className="font-bold text-accent">{s.toDo}</span> {f}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {entry.redFlag && (
+        <p className="inline-flex items-center gap-2 self-start rounded-chip border border-danger bg-danger-soft px-3 py-1 text-small font-bold text-danger">
+          <TriangleExclamationPoint size={16} aria-hidden="true" className="shrink-0" />
+          {s.redFlag}
+        </p>
+      )}
+
+      {(entry.edited || entry.pending || (canEdit && onEdit)) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-ink2">
+            {entry.edited && (
+              <span className="inline-flex items-center gap-1.5">
+                <PencilLine size={16} aria-hidden="true" />
+                {s.edited}
+              </span>
+            )}
+            {entry.pending && (
+              <span className="inline-flex items-center gap-1.5" data-testid="entry-pending">
+                <CloudUpload size={16} aria-hidden="true" />
+                {s.pending}
+              </span>
+            )}
+          </div>
+          {canEdit && onEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                onEdit(entry);
+              }}
+              aria-label={s.editLabel(time)}
+              className="-my-1 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-button px-3 text-small font-bold text-primary hover:bg-primary-soft"
+            >
+              <Pencil size={16} aria-hidden="true" />
+              {s.edit}
+            </button>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+/** Optimistic placeholder while a note is organized (9.4: shimmer, reserves 96px). */
+export function EntrySkeleton({ label = s.organizing }: { label?: string }) {
+  return (
+    <div
+      role="status"
+      className="flex min-h-24 flex-col gap-3 rounded-card border border-line bg-surface p-4"
+      data-testid="entry-skeleton"
+    >
+      <span className="sr-only">{label}</span>
+      <div className="flex items-center gap-2.5" aria-hidden="true">
+        <span className="size-8 rounded-chip bg-surface2 animate-pulse motion-reduce:animate-none" />
+        <span className="h-3 w-28 rounded-chip bg-surface2 animate-pulse motion-reduce:animate-none" />
+        <span className="ml-auto inline-flex items-center gap-1.5 rounded-chip bg-neutral-chip px-2.5 py-1 text-chip font-semibold text-neutral-chip-text">
+          {label}
+        </span>
+      </div>
+      <div className="flex flex-col gap-2" aria-hidden="true">
+        <span className="h-3 w-3/4 rounded-chip bg-surface2 animate-pulse motion-reduce:animate-none" />
+        <span className="h-3 w-1/2 rounded-chip bg-surface2 animate-pulse motion-reduce:animate-none" />
+      </div>
+    </div>
+  );
+}
