@@ -292,6 +292,28 @@ export const strings = {
       circleDeletedTitle: 'This circle was deleted by its owner',
       circleDeletedBody: 'Its notes are gone. You can open another circle or start a new one.',
     },
+    // Screen copy. Each screen task edits ONLY its own block below.
+    onboarding: {
+      // ONBOARDING-JOIN block
+    },
+    join: {
+      // ONBOARDING-JOIN block
+    },
+    log: {
+      // LOG-TIMELINE block
+    },
+    timeline: {
+      // LOG-TIMELINE block
+    },
+    handoff: {
+      // HANDOFF-DIGEST block
+    },
+    digest: {
+      // HANDOFF-DIGEST block
+    },
+    more: {
+      // MORE block
+    },
   },
 } as const;
 

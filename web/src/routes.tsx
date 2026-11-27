@@ -34,6 +34,11 @@ export const routes: RouteObject[] = [
     lazy: screen(() => import('./ui/screens/Onboarding')),
   },
   {
+    path: '/join',
+    HydrateFallback: Loading,
+    lazy: screen(() => import('./ui/screens/Join')),
+  },
+  {
     path: '/join/:code',
     HydrateFallback: Loading,
     lazy: screen(() => import('./ui/screens/Join')),
