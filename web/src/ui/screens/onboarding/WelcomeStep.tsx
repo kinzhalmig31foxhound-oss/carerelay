@@ -212,7 +212,13 @@ export function WelcomeStep({
           <div className="relative pb-10 pt-4 expanded:pb-0 expanded:pt-0">
             <div className="relative aspect-[4/3] overflow-hidden rounded-[36px] shadow-[var(--shadow-floating)] expanded:aspect-[5/4]">
               <picture>
-                <source media="(min-width: 37.5rem)" srcSet="/photos/care-hero-1600.webp" />
+                {/* Phones keep the 960 file; wider screens pick by displayed width x pixel ratio
+                    (a 1x desktop no longer downloads the 300 KB 1600 file). */}
+                <source
+                  media="(min-width: 37.5rem)"
+                  srcSet="/photos/care-hero-960.webp 960w, /photos/care-hero-1600.webp 1600w"
+                  sizes="(min-width: 64rem) 40rem, 90vw"
+                />
                 <img
                   src="/photos/care-hero-960.webp"
                   alt=""

@@ -202,6 +202,7 @@ export const strings = {
       required: 'Type a few words.',
       tooLong: (max: number) => `Use ${max} characters or fewer.`,
       fixErrors: 'Some fields need a fix. Check the messages below each field.',
+      empty: 'Keep at least one item or to-do, or use Delete note below.',
       delete: 'Delete note',
       deleteConfirm: 'Delete this note for everyone in the circle? This cannot be undone.',
       deleteYes: 'Delete',

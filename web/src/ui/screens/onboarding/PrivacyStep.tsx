@@ -24,6 +24,12 @@ export function PrivacyStep({ headingRef, onContinue }: PrivacyStepProps) {
   const [notesOpen, setNotesOpen] = useState(false);
   return (
     <div className="flex flex-col gap-5">
+      <img
+        src="/photos/nani-phone-800.webp"
+        alt=""
+        decoding="async"
+        className="h-44 w-full rounded-[28px] object-cover object-[50%_22%] shadow-[var(--shadow-floating)] medium:h-56"
+      />
       <div className="flex flex-col gap-2">
         <h2
           ref={headingRef}

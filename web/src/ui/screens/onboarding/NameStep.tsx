@@ -64,6 +64,12 @@ export function NameStep({
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-5">
+      <img
+        src="/photos/caregiver-1200.webp"
+        alt=""
+        decoding="async"
+        className="h-44 w-full rounded-[28px] object-cover object-[50%_35%] shadow-[var(--shadow-floating)] medium:h-56"
+      />
       <div className="flex flex-col gap-2">
         <h2
           ref={headingRef}

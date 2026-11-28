@@ -25,3 +25,10 @@ The people in the photos are not CareRelay users; the photos only set the mood o
 ## Icons
 
 - Lucide (`lucide-react`), ISC License.
+- App icon (`web/public/favicon.svg` and the PNGs in `web/public/icons/`): drawn for CareRelay, rendered
+  locally with `@resvg/resvg-js` (MPL-2.0, used as a tool only, not shipped).
+
+## Share image
+
+- `web/public/og-image.jpg`: a card made for CareRelay (logo, headline, feature pills) around a crop
+  of `care-hero-1600.webp` (credit above).

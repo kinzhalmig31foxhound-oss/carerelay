@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { isRedFlag } from '../../../ai/redflags';
 import type { CareItem } from '../../../ai/types';
 import { useSession } from '../../../app/session-context';
 import type { WriteResult } from '../../../data/ctx';
@@ -128,10 +129,13 @@ export function useEntryHost(options: { onDeleted?: (id: string) => void } = {})
       if (!ctx || !activeCircleId || !canEdit(entry)) return;
       setPanel(null);
       try {
+        // F7 on edits too: new emergency words raise the flag. An edit never clears a flag that was
+        // set from the original note (safety first; the raw note may have said more).
+        const editedText = [...items.map((i) => `${i.text} ${i.value}`), ...followUps].join('\n');
         const write = updateEntry(ctx, activeCircleId, entry.id, {
           items,
           followUps,
-          redFlag: entry.redFlag,
+          redFlag: entry.redFlag || isRedFlag(editedText),
         });
         watch(write, t.changeSaved);
       } catch (e) {

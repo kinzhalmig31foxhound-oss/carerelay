@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Screen } from '../components/Screen';
+import { PhotoBanner } from '../components/PhotoBanner';
 import { Banner, Disclaimer } from '../components/Banner';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
@@ -65,7 +66,9 @@ export default function HandoffScreen() {
   const ready = ctx !== null && activeCircleId !== null && circle !== null;
   return (
     <Screen title={strings.screens.handoff.title}>
-      <p className="text-body text-ink2">{s.intro}</p>
+      <PhotoBanner src="/photos/caregiver-1200.webp" position="object-[50%_35%]">
+        {s.intro}
+      </PhotoBanner>
       {startError ? (
         <Banner tone="warning">{startError.message}</Banner>
       ) : ready ? (

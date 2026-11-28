@@ -201,6 +201,28 @@ describe('Timeline (10.4, F2)', () => {
     expect(await screen.findByText(t.changeSaved)).toBeInTheDocument();
   });
 
+  it('edit: new emergency words raise the red flag (F7 on edits)', async () => {
+    const user = userEvent.setup();
+    await renderTimeline();
+    await user.click(
+      screen.getByRole('button', {
+        name: strings.components.entry.editLabel(formatTime(mine.occurredAt)),
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: ed.title });
+    const what = within(dialog).getByRole('textbox', { name: ed.text });
+    await user.clear(what);
+    await user.type(what, 'Chest pain after tablets');
+    await user.click(within(dialog).getByRole('button', { name: ed.save }));
+
+    expect(mockedUpdate).toHaveBeenCalledWith(
+      testCtx,
+      'circle-1',
+      'mine',
+      expect.objectContaining({ redFlag: true }),
+    );
+  });
+
   it('edit refused by the server shows the reason', async () => {
     mockedUpdate.mockReturnValue({
       id: 'mine',

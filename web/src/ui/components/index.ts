@@ -9,6 +9,7 @@ export {
   type BannerTone,
 } from './Banner';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
+export { PhotoBanner, type PhotoBannerProps } from './PhotoBanner';
 export { Composer, COMPOSER_COUNTER_AT, COMPOSER_MAX, type ComposerProps } from './Composer';
 export { ConsentSheet, type ConsentSheetProps } from './ConsentSheet';
 export { DayHeader, type DayHeaderProps } from './DayHeader';

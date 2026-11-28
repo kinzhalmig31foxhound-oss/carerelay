@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router';
 import { CalendarDays, Check, LoaderCircle, Sparkles, Users } from 'lucide-react';
 import { Screen } from '../components/Screen';
+import { PhotoBanner } from '../components/PhotoBanner';
 import { Banner, Disclaimer } from '../components/Banner';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
@@ -55,7 +56,9 @@ export default function DigestScreen() {
   const ready = ctx !== null && activeCircleId !== null && circle !== null;
   return (
     <Screen title={strings.screens.digest.title}>
-      <p className="text-body text-ink2">{s.intro}</p>
+      <PhotoBanner src="/photos/doctor-1200.webp" position="object-[50%_30%]">
+        {s.intro}
+      </PhotoBanner>
       {startError ? (
         <Banner tone="warning">{startError.message}</Banner>
       ) : ready ? (

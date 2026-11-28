@@ -164,7 +164,10 @@ describe('Join (F4)', () => {
     await openJoin(`/join/${encodeURIComponent(XSS)}`);
     expect(screen.getByText(strings.screens.join.bodyWithCode(XSS))).toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGES.codeNotValid);
-    expect(document.querySelector('img')).toBeNull();
+    // Only our own decorative photo may be an image; nothing from the hostile string becomes markup.
+    expect([...document.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([
+      '/photos/hands-600.webp',
+    ]);
     expect(screen.getAllByText(MESSAGES.codeNotValid)).toHaveLength(1);
   });
 
@@ -174,7 +177,10 @@ describe('Join (F4)', () => {
     expect(
       await screen.findByRole('heading', { level: 2, name: j.confirmTitle(XSS) }),
     ).toBeInTheDocument();
-    expect(document.querySelector('img')).toBeNull();
+    // Only our own decorative photo may be an image; nothing from the hostile string becomes markup.
+    expect([...document.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([
+      '/photos/hands-600.webp',
+    ]);
   });
 
   it('validates the display name (required, 40 max) before joining', async () => {

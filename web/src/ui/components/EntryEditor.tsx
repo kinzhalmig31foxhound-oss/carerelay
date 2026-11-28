@@ -114,11 +114,17 @@ function EditorForm({
       const f = lengthError(row.text.trim(), false);
       if (f) errors[fid(row.key, 'follow')] = f;
     }
+    // An entry with nothing left is refused by the data layer; say so here, inside the open sheet,
+    // instead of closing it and showing the refusal on the screen behind.
+    const keptItems = items.some((r) => r.text.trim() !== '' || r.value.trim() !== '');
+    const keptFollowUps = followUps.some((r) => r.text.trim() !== '');
+    if (!keptItems && !keptFollowUps) errors[`${uid}-add-item`] = s.empty;
     return errors;
   }
 
   const errors = submitted ? validate() : {};
   const errorCount = Object.keys(errors).length;
+  const emptyError = errors[`${uid}-add-item`];
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -185,7 +191,7 @@ function EditorForm({
           className="flex items-start gap-2 rounded-card border-2 border-danger bg-danger-soft p-3 text-small font-bold text-danger"
         >
           <CircleExclamationPoint size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
-          {s.fixErrors}
+          {emptyError ?? s.fixErrors}
         </p>
       )}
 

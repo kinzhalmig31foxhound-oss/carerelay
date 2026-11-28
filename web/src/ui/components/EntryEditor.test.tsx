@@ -102,6 +102,26 @@ describe('EntryEditor (10.3, F1 step 6)', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
+  it('nothing left: says so inside the sheet and does not save', async () => {
+    const { user, onSave, dialog } = setup();
+    for (let n = 3; n >= 1; n--) {
+      await user.click(within(dialog).getByRole('button', { name: s.removeItem(n) }));
+    }
+    await user.click(within(dialog).getByRole('button', { name: s.removeFollowUp(1) }));
+    await user.click(within(dialog).getByRole('button', { name: s.save }));
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(s.empty);
+    expect(within(dialog).getByRole('button', { name: s.addItem })).toHaveFocus();
+
+    // Adding one to-do back clears the message and saves.
+    await user.click(within(dialog).getByRole('button', { name: s.addFollowUp }));
+    await user.type(within(dialog).getByLabelText(s.followUp(1)), 'Call the clinic');
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: s.save }));
+    expect(onSave).toHaveBeenCalledWith([], ['Call the clinic']);
+  });
+
   it('limits items to 8 and to-dos to 4', async () => {
     const { user, dialog } = setup();
     const addItem = within(dialog).getByRole('button', { name: s.addItem });

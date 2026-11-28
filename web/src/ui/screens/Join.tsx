@@ -164,6 +164,12 @@ function JoinFlow({ paramCode }: { paramCode: string }) {
         </div>
 
         <Screen title={strings.screens.join.title}>
+          <img
+            src="/photos/hands-600.webp"
+            alt=""
+            decoding="async"
+            className="h-44 w-full rounded-[28px] object-cover object-[50%_45%] shadow-[var(--shadow-floating)] medium:h-56"
+          />
           {paramCode !== '' && (
             <p className="break-all text-body text-ink2">
               {strings.screens.join.bodyWithCode(paramCode.slice(0, CODE_ECHO_MAX))}

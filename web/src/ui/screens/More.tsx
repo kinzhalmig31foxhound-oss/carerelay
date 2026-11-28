@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Screen } from '../components/Screen';
+import { PhotoBanner } from '../components/PhotoBanner';
 import { strings } from '../../strings';
 import { AboutSection } from './more/AboutSection';
 import { CircleSection } from './more/CircleSection';
@@ -43,7 +44,9 @@ export default function MoreScreen() {
   useSectionAnchor();
   return (
     <Screen title={strings.screens.more.title}>
-      <p className="text-body text-ink2">{s.intro}</p>
+      <PhotoBanner src="/photos/grandpa-800.webp" position="object-[50%_25%]">
+        {s.intro}
+      </PhotoBanner>
 
       <nav aria-label={s.onThisPage}>
         <ul className="flex flex-wrap gap-2">
