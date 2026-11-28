@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState } from 'react';
-import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Check, ChevronDown, Plus } from 'lucide-react';
 import { strings } from '../../strings';
 import { useLayout, type LayoutClass } from '../hooks/useLayout';
@@ -9,6 +9,7 @@ import { Sheet } from '../components/Sheet';
 import { Button } from '../components/Button';
 import { DemoBanner, OfflineBanner } from '../components/Banner';
 import { useOptionalSession } from '../../app/session-context';
+import { demoOnly, markWelcomeShown, welcomeShownThisTab } from '../../app/welcome-visit';
 import { CircleGone } from './CircleGone';
 
 // Timeline list pane is only needed in the expanded layout; keep it out of the initial bundle.
@@ -190,6 +191,14 @@ function Content({ layout }: { layout: LayoutClass }) {
   );
 }
 
+/** The shell is on screen: this tab is inside the app now, so "/" no longer bounces to welcome. */
+function InApp() {
+  useEffect(() => {
+    markWelcomeShown();
+  }, []);
+  return null;
+}
+
 /**
  * App shell with the MASTER_GUIDE 9.5 responsive navigation:
  *  - compact  (< 600px):    header + content + bottom tab bar (64px + safe-area inset)
@@ -200,6 +209,7 @@ export function AppShell() {
   const layout = useLayout();
   const isCompact = layout === 'compact';
   const session = useOptionalSession();
+  const { pathname } = useLocation();
 
   // Firebase / anonymous sign-in failed (e.g. offline on the very first visit): say so, offer a retry.
   if (session?.startError) return <StartError />;
@@ -209,10 +219,17 @@ export function AppShell() {
   if (session?.ctx && !session.membershipsLoading && session.memberships.length === 0) {
     return <Navigate to="/onboarding" replace />;
   }
+  // Only tried the demo, and opening the link in a new tab: the welcome site first (welcome-visit.ts).
+  if (session?.ctx && pathname === '/' && !welcomeShownThisTab()) {
+    const onlyDemo = demoOnly(session.memberships, session.circle, session.circleLoading);
+    if (onlyDemo === null) return <Loading />;
+    if (onlyDemo) return <Navigate to="/onboarding" replace />;
+  }
   if (session?.circle?.deleted) return <CircleGone />;
 
   return (
     <div className="cr-shell" data-layout={layout}>
+      <InApp />
       <a href="#main" className="cr-skip-link">
         {strings.shell.skipToContent}
       </a>

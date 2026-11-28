@@ -37,6 +37,8 @@ export interface WelcomeStepProps {
   error: string | null;
   onDemo: () => void;
   onCreate: () => void;
+  /** This browser already has a demo circle: the main button continues it instead. */
+  hasDemo?: boolean;
   /** Brand / back link shown on the left of the floating navbar. */
   topBar?: ReactNode;
   /** Start error banner (Firebase could not start), shown under the navbar. */
@@ -66,6 +68,7 @@ export function WelcomeStep({
   status,
   error,
   onDemo,
+  hasDemo = false,
   onCreate,
   topBar,
   notice,
@@ -167,7 +170,7 @@ export function WelcomeStep({
                 aria-describedby={hintId}
                 onClick={onDemo}
               >
-                {w.tryDemo}
+                {hasDemo ? w.continueDemo : w.tryDemo}
                 <span
                   aria-hidden="true"
                   className="ml-2 inline-flex size-8 items-center justify-center rounded-chip bg-white text-primary"
@@ -186,7 +189,7 @@ export function WelcomeStep({
               </Button>
             </div>
             <p id={hintId} className="-mt-2 text-small text-ink2">
-              {w.demoHint}
+              {hasDemo ? w.continueDemoHint : w.demoHint}
             </p>
             <StatusLine text={status} />
 

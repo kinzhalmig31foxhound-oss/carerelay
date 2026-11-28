@@ -84,6 +84,7 @@ Notes on this table:
 | Invite codes this device created (code and expiry) | `localStorage` (`carerelay.invites.v1`) | So the owner can revoke them later |
 | Active circle, unfinished deletes, demo state | `localStorage` | Housekeeping only |
 | Anonymous sign-in | browser storage (Firebase Auth) | No email or password |
+| reCAPTCHA (bot check for Firebase App Check) | Google, plus its `_grecaptcha` browser storage and a `_GRECAPTCHA` cookie on google.com | Google receives device and browser information to tell people from bots; the Google Privacy Policy and Terms of Service apply. CareRelay sends it no notes |
 
 ## The Redaction Shield
 

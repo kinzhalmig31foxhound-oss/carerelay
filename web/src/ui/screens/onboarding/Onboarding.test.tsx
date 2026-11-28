@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderRoute } from '../../../test/renderRoute';
 import { fakeSession, TEST_UID } from '../../../test/fakeSession';
@@ -189,6 +189,93 @@ describe('Onboarding redirects', () => {
     expect(await heading(s.title, 1)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/onboarding');
     expect(screen.getByRole('link', { name: o.back })).toHaveAttribute('href', '/');
+  });
+});
+
+describe('Visitor who only tried the demo (welcome-visit.ts)', () => {
+  const demoMembership = [
+    { circleId: 'circle-demo', name: demoCircle.name, role: 'owner' as const },
+  ];
+  const demoVisitor = (over: Parameters<typeof fakeSession>[0] = {}) =>
+    fakeSession({
+      ctx,
+      memberships: demoMembership,
+      membershipsLoading: false,
+      activeCircleId: 'circle-demo',
+      circle: demoCircle,
+      circleLoading: false,
+      ...over,
+    });
+
+  it('opening the link shows the welcome site first, with Continue the demo', async () => {
+    const { router } = await renderRoute('/', { session: demoVisitor() });
+    expect(await heading(s.title, 1)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/onboarding');
+    expect(
+      screen.getByRole('button', { name: o.welcome.continueDemo }),
+    ).toHaveAccessibleDescription(o.welcome.continueDemoHint);
+    expect(screen.queryByRole('button', { name: o.welcome.tryDemo })).toBeNull();
+    expect(window.sessionStorage.getItem('cr.welcomeShown')).toBe('1');
+  });
+
+  it('Continue the demo opens the same demo (no reseeding); Back returns to the welcome site', async () => {
+    const user = userEvent.setup();
+    const selectCircle = vi.fn();
+    const { router } = await renderRoute('/', { session: demoVisitor({ selectCircle }) });
+    await user.click(await screen.findByRole('button', { name: o.welcome.continueDemo }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+    expect(selectCircle).toHaveBeenCalledWith('circle-demo');
+    expect(mocked.seedDemoCircle).not.toHaveBeenCalled();
+
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).toBe('/onboarding');
+    expect(await heading(s.title, 1)).toBeInTheDocument();
+  });
+
+  it('once the welcome site was shown in this tab, "/" stays in the app (reload, tab bar)', async () => {
+    window.sessionStorage.setItem('cr.welcomeShown', '1');
+    const { router } = await renderRoute('/', { session: demoVisitor() });
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+    expect(screen.queryByRole('heading', { level: 1, name: s.title })).toBeNull();
+  });
+
+  it('a link to another screen is not bounced', async () => {
+    const { router } = await renderRoute('/more', { session: demoVisitor() });
+    await screen.findByRole('heading', { level: 1, name: strings.screens.more.title });
+    expect(router.state.location.pathname).toBe('/more');
+  });
+
+  it('waits while the demo circle is still loading instead of guessing', async () => {
+    const { router } = await renderRoute('/onboarding', {
+      session: demoVisitor({ circle: null, circleLoading: true }),
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(strings.loading);
+    expect(router.state.location.pathname).toBe('/onboarding');
+    expect(window.sessionStorage.getItem('cr.welcomeShown')).toBeNull();
+  });
+
+  it('can still create a real circle (steps 2 and 3 are not redirected)', async () => {
+    const { router } = await renderRoute('/onboarding?step=3', { session: demoVisitor() });
+    expect(await heading(o.name.title)).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?step=3');
+  });
+
+  it('someone with a real circle still goes straight to it', async () => {
+    const { router } = await renderRoute('/onboarding', {
+      session: demoVisitor({
+        memberships: [
+          ...demoMembership,
+          { circleId: 'circle-new', name: newCircle.name, role: 'owner' },
+        ],
+      }),
+    });
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
   });
 });
 

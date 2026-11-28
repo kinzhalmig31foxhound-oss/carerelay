@@ -3,8 +3,9 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import { ArrowLeft } from 'lucide-react';
 import { strings } from '../../strings';
 import { useSession } from '../../app/session-context';
+import { demoOnly, markWelcomeShown } from '../../app/welcome-visit';
 import { createCircle, ensureProfile, seedDemoCircle, toDataError } from '../../data';
-import { Button } from '../components';
+import { Button, Loading } from '../components';
 import { cx } from '../components/cx';
 import { BrandMark } from './onboarding/BrandMark';
 import { WelcomeStep } from './onboarding/WelcomeStep';
@@ -57,6 +58,8 @@ export default function OnboardingScreen() {
     membershipsLoading,
     selectCircle,
     refreshProfile,
+    circle,
+    circleLoading,
   } = useSession();
   const navigate = useNavigate();
   const location = useLocation();
@@ -89,10 +92,19 @@ export default function OnboardingScreen() {
     if (changed || location.key !== 'default') headingRef.current?.focus();
   }, [location.key]);
 
-  // Already in a circle and not adding another one: onboarding is done.
-  if (!add && busy === null && !membershipsLoading && memberships.length > 0) {
-    return <Navigate to="/" replace />;
-  }
+  // Someone whose only circle is the demo is still a visitor: they get the welcome site (with
+  // "Continue the demo") and may create a real circle. A real circle means onboarding is done.
+  const onlyDemo = membershipsLoading ? false : demoOnly(memberships, circle, circleLoading);
+  const waitingForCircle = !add && busy === null && onlyDemo === null;
+  const done =
+    !add && busy === null && !membershipsLoading && memberships.length > 0 && onlyDemo === false;
+
+  useEffect(() => {
+    if (!done && !waitingForCircle) markWelcomeShown();
+  }, [done, waitingForCircle]);
+
+  if (waitingForCircle) return <Loading />;
+  if (done) return <Navigate to="/" replace />;
 
   function goTo(next: Step, replace = false) {
     const p = new URLSearchParams(params);
@@ -111,21 +123,27 @@ export default function OnboardingScreen() {
     else goTo(step === 3 ? 2 : 1, true);
   }
 
-  function finish(circleId: string) {
+  /** Demo: a normal step forward, so Back returns to this welcome site. Create: replace the form. */
+  function finish(circleId: string, replace: boolean) {
     void refreshProfile();
     selectCircle(circleId);
-    void navigate('/', { replace: true });
+    void navigate('/', { replace });
   }
 
   async function runDemo() {
     if (!ctx || busy !== null || startError) return;
+    if (onlyDemo && circle) {
+      // Continue the demo that is already here: no new data, no reseeding.
+      finish(circle.id, false);
+      return;
+    }
     setBusy('demo');
     setError(null);
     try {
-      const circle = profile
+      const seeded = profile
         ? await seedDemoCircle(ctx, profile.displayName)
         : await seedDemoCircle(ctx);
-      finish(circle.id);
+      finish(seeded.id, false);
     } catch (e) {
       setError({ where: 'demo', message: toDataError(e).message });
       setBusy(null);
@@ -138,13 +156,13 @@ export default function OnboardingScreen() {
     setError(null);
     try {
       await ensureProfile(ctx, v.displayName);
-      const circle = await createCircle(ctx, {
+      const created = await createCircle(ctx, {
         name: v.circleName,
         recipientAlias: v.alias,
         displayName: v.displayName,
         demo: false,
       });
-      finish(circle.id);
+      finish(created.id, true);
     } catch (e) {
       setError({ where: 'create', message: toDataError(e).message });
       setBusy(null);
@@ -212,6 +230,7 @@ export default function OnboardingScreen() {
             onDemo={() => {
               void runDemo();
             }}
+            hasDemo={onlyDemo === true && !add}
             onCreate={() => {
               if (busy === null) goTo(2);
             }}

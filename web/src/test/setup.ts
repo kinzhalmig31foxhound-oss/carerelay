@@ -18,4 +18,5 @@ afterEach(() => {
   setViewportWidth(375);
   document.documentElement.removeAttribute('data-theme');
   window.localStorage.clear();
+  window.sessionStorage.clear();
 });

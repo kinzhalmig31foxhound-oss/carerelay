@@ -300,6 +300,8 @@ export const strings = {
       welcome: {
         tryDemo: 'Try the demo circle',
         demoHint: 'The demo uses fictional data. No sign-up needed.',
+        continueDemo: 'Continue the demo',
+        continueDemoHint: 'Your demo circle is still here in this browser. Its data is fictional.',
         create: 'Create my circle',
         join: 'Join with a code',
         settingUpDemo: 'Setting up the demo circle…',
@@ -472,6 +474,10 @@ export const strings = {
           {
             heading: 'Where each result was made',
             body: 'Every note and handoff has a label: On this device, Google Cloud (names hidden), or No AI. Tap it for details.',
+          },
+          {
+            heading: 'Bot protection',
+            body: 'To keep bots out, CareRelay uses Google reCAPTCHA through Firebase App Check. It checks this browser in the background, and Google receives device and browser information for that. The Google Privacy Policy and Terms of Service apply.',
           },
         ],
         medicalHeading: 'Not medical advice',
