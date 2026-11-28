@@ -4,9 +4,6 @@ import { AppShell } from './ui/layout/AppShell';
 import { RouteError } from './ui/components/RouteError';
 import { Loading } from './ui/components/Loading';
 
-/** true only when the build sets VITE_ENABLE_BENCH=1 (MASTER_GUIDE 11.1, F13). */
-export const benchEnabled = import.meta.env.VITE_ENABLE_BENCH === '1';
-
 // Each screen is code-split (11.3 performance budget: initial JS <= 200 KB gzip).
 const screen = (load: () => Promise<{ default: ComponentType }>) => async () => {
   const module = await load();
@@ -18,11 +15,8 @@ const shellChildren: RouteObject[] = [
   { path: 'timeline', lazy: screen(() => import('./ui/screens/Timeline')) },
   { path: 'handoff', lazy: screen(() => import('./ui/screens/Handoff')) },
   { path: 'digest', lazy: screen(() => import('./ui/screens/Digest')) },
-  { path: 'scan', lazy: screen(() => import('./ui/screens/Scan')) },
   { path: 'more', lazy: screen(() => import('./ui/screens/More')) },
-  ...(benchEnabled
-    ? [{ path: 'bench', lazy: screen(() => import('./ui/screens/Bench')) } satisfies RouteObject]
-    : []),
+  // Scan (F10) and Bench (F13) were cut on 28 Nov (docs/RESCUE_PLAN.md): no routes for them.
   { path: '*', lazy: screen(() => import('./ui/screens/NotFound')) },
 ];
 

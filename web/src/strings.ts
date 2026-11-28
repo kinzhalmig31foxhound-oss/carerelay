@@ -42,10 +42,6 @@ export const strings = {
       title: 'Weekly digest',
       body: 'A summary of the week and questions for the doctor.',
     },
-    scan: {
-      title: 'Scan label',
-      body: 'Take a photo of a medicine label to read it.',
-    },
     more: {
       title: 'More',
       body: 'Circle, AI privacy, account and about.',
@@ -57,10 +53,6 @@ export const strings = {
     join: {
       title: 'Join a circle',
       bodyWithCode: (code: string) => `Invite code: ${code}`,
-    },
-    bench: {
-      title: 'Benchmark',
-      body: 'Developer page. Shown only when the benchmark flag is on.',
     },
     notFound: {
       title: 'Page not found',

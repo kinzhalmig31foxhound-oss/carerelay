@@ -524,26 +524,40 @@ export async function makeDigest(
     if (!red.blocked) {
       const prompt = logUserPrompt(red.texts);
       if (await askConsent(ctx, 'digest', prompt, red.redactions, timer)) {
-        try {
-          ctx.onStage?.('cloud');
-          const r = await callJson(
-            port,
-            { ...base, mode: 'only_in_cloud', model: cfg.modelSmart },
-            prompt,
-            checkDigest,
-            ledgerHook('digest', red.redactions, cfg.modelSmart),
-          );
-          if (r) {
-            const output = restoreDigest(r.value, red.mapping);
-            const mv = modelVersionFor(r.source, cfg.modelSmart);
-            return {
-              output,
-              route: makeRoute(JSON.stringify(output), r.source, mv, red.redactions, timer, prompt),
-              partial: false,
-            };
+        // cr_model_smart first. Its free tier allows only 20 requests a day per project (quota read
+        // on the dev project, 28 Nov), so when that call throws (quota, model unavailable) the same
+        // redacted prompt goes once to cr_model_fast. Invalid JSON does not switch models.
+        const models = [...new Set([cfg.modelSmart, cfg.modelFast])];
+        for (const model of models) {
+          try {
+            ctx.onStage?.('cloud');
+            const r = await callJson(
+              port,
+              { ...base, mode: 'only_in_cloud', model },
+              prompt,
+              checkDigest,
+              ledgerHook('digest', red.redactions, model),
+            );
+            if (r) {
+              const output = restoreDigest(r.value, red.mapping);
+              const mv = modelVersionFor(r.source, model);
+              return {
+                output,
+                route: makeRoute(
+                  JSON.stringify(output),
+                  r.source,
+                  mv,
+                  red.redactions,
+                  timer,
+                  prompt,
+                ),
+                partial: false,
+              };
+            }
+            break; // invalid twice: next ladder rung, not another model
+          } catch {
+            // cloud error: try the next model, then on device (partial) or fallback
           }
-        } catch {
-          // cloud error: on device (partial) or fallback
         }
       }
     }

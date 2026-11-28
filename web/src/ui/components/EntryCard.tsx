@@ -68,7 +68,9 @@ export function EntryCard({
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        {/* basis-64: in a narrow card the source chip wraps to its own line instead of squeezing
+            the author name into one letter per line (seen at 1024-1100 px in the two-pane layout). */}
+        <div className="flex min-w-0 flex-1 basis-64 items-center gap-2.5">
           <Avatar uid={seed ? `seed:${entry.authorName}` : entry.authorUid} name={name} />
           <Heading id={headingId} className="min-w-0 text-small font-normal text-ink2">
             <time

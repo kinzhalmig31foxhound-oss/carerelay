@@ -1,8 +1,6 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  /** "1" enables the /bench route (F13). */
-  readonly VITE_ENABLE_BENCH?: string;
   /** "prod" selects the judges/production project; anything else (default) selects dev. */
   readonly VITE_FIREBASE_ENV?: string;
   /** "1" connects Auth (9099) + Firestore (8080) emulators and uses project demo-carerelay. */

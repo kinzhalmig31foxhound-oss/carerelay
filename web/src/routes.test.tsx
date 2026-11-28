@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import { renderRoute } from './test/renderRoute';
-import { benchEnabled } from './routes';
 import { strings } from './strings';
 
 const s = strings.screens;
@@ -12,7 +11,6 @@ describe('routes (MASTER_GUIDE 11.1)', () => {
     ['/timeline', s.timeline.title],
     ['/handoff', s.handoff.title],
     ['/digest', s.digest.title],
-    ['/scan', s.scan.title],
     ['/more', s.more.title],
     ['/onboarding', s.onboarding.title],
     ['/join/ABCDEFGHJK', s.join.title],
@@ -48,9 +46,8 @@ describe('routes (MASTER_GUIDE 11.1)', () => {
     expect(screen.getByRole('link', { name: s.notFound.backHome })).toHaveAttribute('href', '/');
   });
 
-  it('/bench is not routed unless VITE_ENABLE_BENCH=1', async () => {
-    expect(benchEnabled).toBe(false);
-    await renderRoute('/bench');
+  it.each(['/scan', '/bench'])('%s (cut feature) is not routed: Not found', async (path) => {
+    await renderRoute(path);
     expect(
       await screen.findByRole('heading', { level: 1, name: s.notFound.title }),
     ).toBeInTheDocument();

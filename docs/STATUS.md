@@ -17,7 +17,8 @@ _Updated after every finished task. If a session stops, the next one starts with
 
 ## In progress
 - 28 Nov 09:00 PKT: all web P0 screens built and integrated (router, data, components, session, Onboarding/Join/Log/Timeline/Handoff/Digest/More). Full suite 1149/1149, emulator 22/22, tsc/eslint/check-forbidden clean, initial JS 74.6 KB gz. Clicked through on emulators with the fake model.
-- Next: real cloud test on the dev project (needs owner: web debug token B1; maybe the reCAPTCHA site key question), responsive/iPhone polish, F12 account (P1), docs.
+- 28 Nov 23:15 PKT: owner OK'd dev deploy; rules live on `carerelay-dev-38729` (verified == file), prod untouched. Costs re-verified (0 billing accounts, paid APIs off; see DECISIONS). Polish: digest falls back to flash-lite (smart model = 20/day), `/scan` `/bench` stubs removed, EntryCard name no longer squeezed at 1024-1100 px (checked 360/800/1030/1280). Suite 1151 + emu 22 green.
+- Next: owner sends dev reCAPTCHA site key → `web/.env.local` → "web-dev" (5174) → owner registers debug token → real cloud test. Then polish (editor error, red-flag re-check on edit), docs. F12/Scan/Bench/Android are CUT (RESCUE_PLAN).
 - Run locally: `.claude/launch.json` → "emulators" then "web-emulator" (vite --mode emulator, fake AI). Emulator tests: from firebase/ `firebase emulators:exec --only firestore,auth --project demo-carerelay "cd ../web && npm run test:emu"`.
 
 ## Blocked / waiting on owner

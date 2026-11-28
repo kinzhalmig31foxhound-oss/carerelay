@@ -532,6 +532,53 @@ describe('makeDigest (F9)', () => {
     expect(res.partial).toBe(true);
   });
 
+  it('smart model throws (e.g. its 20/day free quota) -> same redacted prompt to cr_model_fast', async () => {
+    stubDevice('available');
+    const port = new FakeModelPort({
+      reply: (req) => {
+        if (req.model === 'gemini-3.8-flash') throw new Error('429 quota exceeded');
+        return DIGEST_REPLY;
+      },
+    });
+    const ctx = makeCtx(port, { settings: { ...SMART_ALWAYS, cloudConsent: 'ask' } });
+    markFirstCloudUse();
+    const res = await makeDigest(ENTRIES, ctx, { offline: false });
+    expect(port.requests.map((r) => [r.mode, r.model])).toEqual([
+      ['only_in_cloud', 'gemini-3.8-flash'],
+      ['only_in_cloud', 'gemini-3.5-flash-lite'],
+    ]);
+    const [first, second] = port.requests as [ModelRequest, ModelRequest];
+    expect(second.prompt).toBe(first.prompt);
+    expectNoSecrets(second.prompt);
+    expect(ctx.consent).toHaveBeenCalledTimes(1); // one consent covers both requests
+    expect(res.partial).toBe(false);
+    expect(res.output.summary).toBe('Grandpa Joe had a steady week.');
+    expect(res.route).toMatchObject({ source: 'cloud', modelVersion: 'gemini-3.5-flash-lite' });
+    expect(
+      listLedger()
+        .map((r) => r.model)
+        .sort(),
+    ).toEqual(['gemini-3.5-flash-lite', 'gemini-3.8-flash']);
+  });
+
+  it('both cloud models throw -> on-device partial, no third cloud request', async () => {
+    stubDevice('available');
+    const port = new FakeModelPort({
+      reply: (req) => {
+        if (req.mode === 'only_in_cloud') throw new Error('429 quota exceeded');
+        return DIGEST_REPLY;
+      },
+    });
+    const res = await makeDigest(ENTRIES, makeCtx(port), { offline: false });
+    expect(port.requests.map((r) => r.mode)).toEqual([
+      'only_in_cloud',
+      'only_in_cloud',
+      'only_on_device',
+    ]);
+    expect(res.partial).toBe(true);
+    expect(res.route.source).toBe('on_device');
+  });
+
   it('an empty summary counts as invalid (Firestore needs 1-600)', async () => {
     const port = new FakeModelPort({
       reply: () => JSON.stringify({ summary: '  ', patterns: [], doctorQuestions: [] }),
