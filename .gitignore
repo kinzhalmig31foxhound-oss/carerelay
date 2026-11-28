@@ -33,6 +33,7 @@ test-results/
 coverage/
 .lighthouseci/
 .vitest/
+.vercel/
 
 # Editors / OS
 .idea/
