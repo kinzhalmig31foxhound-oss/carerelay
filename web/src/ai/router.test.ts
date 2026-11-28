@@ -635,6 +635,40 @@ function noCloudUsed(port: FakeModelPort): boolean {
   return port.requests.every((r) => r.mode !== 'only_in_cloud') && listLedger().length === 0;
 }
 
+describe('author names of people who left the circle', () => {
+  // "Samira" wrote a note, then left: she is no longer in memberNames, but her name is in the
+  // "[by Samira]" part of every log line. It must be hidden before any cloud call.
+  const FORMER = [
+    ...ENTRIES,
+    E(
+      '2026-11-23T08:00:00Z',
+      [{ kind: 'mood', text: 'calm morning', value: '' }],
+      [],
+      false,
+      'Samira',
+    ),
+  ];
+
+  it('handoff: the former member name is not sent', async () => {
+    const port = new FakeModelPort({ reply: () => HANDOFF_REPLY });
+    const res = await makeHandoff(FORMER, WINDOW, makeCtx(port));
+    const req = port.requests[0] as ModelRequest;
+    expect(req.mode).toBe('only_in_cloud');
+    expect(req.prompt).not.toContain('Samira');
+    expectNoSecrets(req.prompt);
+    expect(res.route.source).toBe('cloud');
+  });
+
+  it('digest: the former member name is not sent', async () => {
+    const port = new FakeModelPort({ reply: () => DIGEST_REPLY });
+    await makeDigest(FORMER, makeCtx(port), { offline: false });
+    const req = port.requests[0] as ModelRequest;
+    expect(req.mode).toBe('only_in_cloud');
+    expect(req.prompt).not.toContain('Samira');
+    expectNoSecrets(req.prompt);
+  });
+});
+
 describe('never throws to the UI', () => {
   it('every feature returns a usable result when the port always throws', async () => {
     stubDevice('available');

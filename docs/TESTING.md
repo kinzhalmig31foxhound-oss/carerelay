@@ -1,12 +1,117 @@
 # Testing
 
-## Firestore rules tests
+## Latest results
 
-Guide 15.1 / 15.2 (P1-B2). These run only on the local emulators with the offline project `demo-carerelay`.
-They never touch a real Firebase project.
+Latest recorded local runs (sources: `docs/STATUS.md`, `docs/DECISIONS.md` and the build log):
 
-- **Needs:** Java 21+ on PATH (`JAVA_HOME=<local folder>`), Firebase CLI 15.37.0
-  (`firebase.cmd` in PowerShell), Node 24.
+| Suite | Where | Result |
+|---|---|---|
+| Web unit and component tests | `web/`, `npx vitest run` | 1162 passed |
+| Web emulator tests | `web/`, `npm run test:emu` inside `emulators:exec` | 22 passed |
+| Shared contract tests | `shared/`, `npx vitest run` | 363 passed |
+| Firestore rules tests | `firebase/`, `npm run test:rules:emu` | 618 passed |
+| Typecheck, lint, forbidden-sink grep | `web/`, repo root | clean |
+| Initial JavaScript (gzip) | `npm run build` | about 75 KB (74.6 KB measured 28 Nov 2026; budget 200 KB) |
+
+CI (`.github/workflows/ci.yml`) runs the shared, web and rules suites, gitleaks and CodeQL. It runs
+only after the repo is pushed to GitHub, so it has **not run yet**.
+
+## Prerequisites
+
+- Node.js 24 or later.
+- Java 21 or later on `PATH` (Firestore emulator). CI uses Temurin 21.
+- Firebase CLI 15.37.0. In PowerShell use `firebase.cmd`, `npm.cmd` and `npx.cmd`, because the
+  execution policy may block the `.ps1` shims.
+- One-time installs: `npm ci` in `shared/`, `web/` and `firebase/`.
+- On a machine with little RAM, run one emulator session at a time. Test files run serially
+  (`fileParallelism: false`) in the rules suite.
+
+## Commands
+
+All emulator commands use the offline project `demo-carerelay`. The `demo-` prefix means the
+emulators block any access to real services, so no test can reach a real Firebase project.
+
+| What | cwd | Command |
+|---|---|---|
+| Shared contract tests | `shared/` | `npx vitest run` |
+| Web typecheck | `web/` | `npx tsc --noEmit` |
+| Web lint | `web/` | `npx eslint .` |
+| Web unit and component tests | `web/` | `npx vitest run` |
+| Web production build | `web/` | `npm run build` |
+| Web emulator tests | `firebase/` | `firebase emulators:exec --only firestore,auth --project demo-carerelay "cd ../web && npm run test:emu"` |
+| Firestore rules tests | `firebase/` | `npm run test:rules:emu` |
+| Config check | `firebase/` | `node tests/check-config.mjs` |
+| Forbidden HTML sinks and eval | repo root | `node scripts/check-forbidden.mjs` |
+| Forbidden-grep self-test | repo root | `node --test scripts/check-forbidden.test.mjs` |
+| Shared consistency | repo root | `node scripts/check-shared.mjs` |
+| Live Hosting headers (after a deploy only) | `firebase/` | `HOSTING_URL=https://<your-site>.web.app node tests/check-headers.mjs` |
+
+## What the web tests cover
+
+- **AI engine** (`web/src/ai`): the Gatekeeper router, Redaction Shield (including the shared
+  vectors), red flags, validation, compaction, fallbacks, Remote Config parsing, on-device status
+  and download, ledger and settings.
+- **Data layer** (`web/src/data`): document builders, conversion, invite codes, hooks.
+- **Components and screens** (`web/src/ui`): rendering, keyboard and focus behaviour, and axe-core
+  accessibility checks (0 violations on every component state, 28 Nov 2026). XSS strings are
+  rendered and checked to appear as text.
+
+### The fake model port
+
+`web/src/ai/model-port.ts` has two implementations of one interface, `ModelPort`:
+
+- `FirebaseModelPort` calls Firebase AI Logic (`getGenerativeModel` with `HybridParams`), with the
+  `ONLY_ON_DEVICE` or `ONLY_IN_CLOUD` mode the router asks for.
+- `FakeModelPort` is a **dev/test fake**. It is deterministic, never touches the network or Firebase,
+  and records every request in `requests`. Tests use that list to assert exactly what would have
+  been sent, for example that a cloud request contains placeholders and no names. It builds a care
+  entry by splitting the note on punctuation and guessing kinds from keywords, a three-part handoff
+  from the log lines, and a digest that starts with "Dev fake digest". Tests can also make it throw
+  or return invalid JSON to exercise the retry and fallback paths.
+
+The app uses `FakeModelPort` automatically in emulator mode (`VITE_USE_EMULATORS=1`), where
+`loadAI()` is never called. On-device tests inject a fake `LanguageModel` global, so the
+availability states and the download progress can be tested without Chrome's model.
+
+### Emulator tests
+
+`npm run test:emu` (inside `emulators:exec`, so the emulator environment variables are set) runs:
+
+- `src/firebase.emu.test.ts`: Firebase init and anonymous sign-in against the emulators.
+- `src/data/data.emu.test.ts`: the data layer against the real rules: profile, create circle,
+  invite, join, entries, timeline paging, edit and delete, handoff and digest, remove member, leave,
+  delete circle (including an interrupted delete), the 5-circle limit and the demo seed.
+- `src/data/range.emu.test.ts`: the date-range read used by handoff and digest.
+
+Without the emulators, these files are skipped inside `npx vitest run`.
+
+## Verified by hand
+
+| Date | What | Result |
+|---|---|---|
+| 28 Nov 2026 | Click-through in a real browser on the emulators with the fake model | Demo seed, note save with the consent sheet (names and phone replaced by placeholders), names restored in the result, red-flag banner, handoff, digest and More all worked. Fixes from that run were applied and tested. |
+| 28 Nov 2026 | Layout of the entry card at 360, 800, 1030 and 1280 px wide | Checked; the author name no longer squeezes at 1024-1100 px |
+| 28 Nov 2026 | Removed routes `/scan` and `/bench` | Both show Not found (also covered by a test) |
+| 28 Nov 2026 | Firestore rules deployed to the development project | Live ruleset equals `firebase/firestore.rules` (checked through the Rules API) |
+| 29 Nov 2026 | Real cloud calls on the development project, App Check debug token on localhost | Note, handoff and digest each returned `source=cloud` from `gemini-3.5-flash-lite`. `gemini-3.8-flash` ran past the 30-second timeout twice, so the default smart model was changed to flash-lite. |
+
+## Not verified yet
+
+- **On-device Gemini Nano on real hardware.** The path is implemented and unit-tested with fakes, but
+  the development laptop cannot run Gemini Nano. There are no on-device latency or quality results.
+- **The production (judges') site.** Not deployed yet. That includes reCAPTCHA Enterprise App Check
+  on the hosted domain and the live Hosting headers check.
+- **CI on GitHub.** Runs only after the push.
+- **iPhone Safari.** Not recorded as checked.
+- **Two real devices in one circle on a real project** (invite, join, sync, offline, leave). Covered
+  by emulator tests, but the hand check on a real project is in [MANUAL_TEST.md](MANUAL_TEST.md).
+- **Per-user AI rate limit change** (OWNER_CONSOLE_STEPS.md, C2). Not confirmed.
+
+## Firestore rules tests in detail
+
+Guide 15.1 / 15.2 (P1-B2). These run only on the local emulators with the offline project
+`demo-carerelay`. They never touch a real Firebase project.
+
 - **cwd:** `firebase/`. That folder holds `firebase.json`, `firestore.rules` and `package.json`.
 - **One-time install:** `npm install` (in `firebase/`).
 - **Command (exact):**
@@ -61,7 +166,7 @@ They never touch a real Firebase project.
   emulator session per batch (`emulators:exec "node <runner>"` looping over the RULES_FILE values).
   38 were killed. The one survivor removed `m.size() == 3` from the item check. It was an equivalent
   mutant, because a missing key already errors when the field is read (L1-13), so the redundant clause was
-  dropped from the rules. The runner and the mutants live in the session scratchpad, not in the repo.
+  dropped from the rules. The runner and the mutants lived in a session scratch folder, not in the repo.
   For REVIEW-P1-RETEST, 18 single-change mutants of the changed clauses (`inviteValid`, invite get/create,
   the `invitesValidAfter` circle branch, the remove-needs-stamp clause, `seedOk`/`authorOk`, `joinOk`) were
   run the same way (one emulator session, full 618-test suite per mutant, 26 Nov 2026). **18 of 18
@@ -105,6 +210,5 @@ They never touch a real Firebase project.
 
   **The Hosting emulator cannot check headers.** firebase-tools 15.37.0 sent no custom header at all on
   200 responses, not even `X-Content-Type-Options` from the unchanged guide 11.4 config (measured 26 Nov
-  2026). After the owner's first deploy, run `HOSTING_URL=https://<site>.web.app node
+  2026). After the first deploy, run `HOSTING_URL=https://<site>.web.app node
   tests/check-headers.mjs` (8 paths, read-only GETs) as the live check.
-- **RAM:** 8 GB machine. Run one emulator session at a time. Test files run serially (`fileParallelism: false`).

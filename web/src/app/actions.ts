@@ -4,6 +4,7 @@
  */
 import type { CompactEntry } from '../ai/types';
 import { fallbackStructure } from '../ai/fallbacks';
+import { plainNoteItems } from './plain-note';
 import { makeDigest, makeHandoff, structureNote } from '../ai/router';
 import type { RouterContext } from '../ai/router';
 import { addEntry } from '../data/entries';
@@ -31,14 +32,19 @@ export async function saveNote(
 ): Promise<SavedNote> {
   const structured = await structureNote(note, routerCtx);
   const output = structured.output ?? fallbackStructure(note);
+  // Without AI the note is kept whole: split into 120-character items, and if even 8 items cannot
+  // hold it, the full text is stored as rawNote too (same text the user typed; rules allow 1200).
+  const plain = structured.output === null ? plainNoteItems(note) : null;
+  const items = plain && plain.items.length > 0 ? plain.items : output.items;
+  const keepRaw = opts.keepOriginal === true || (plain !== null && !plain.complete);
   const write = await addEntry(ctx, cid, {
     occurredAt,
-    items: output.items,
+    items,
     followUps: output.followUps,
     redFlag: structured.redFlag.redFlag,
     source: structured.route.source,
     modelVersion: structured.route.modelVersion,
-    ...(opts.keepOriginal ? { rawNote: note } : {}),
+    ...(keepRaw ? { rawNote: note } : {}),
   });
   if (structured.route.sentText) opts.sentTexts?.set(write.id, structured.route.sentText);
   return { structured, write };

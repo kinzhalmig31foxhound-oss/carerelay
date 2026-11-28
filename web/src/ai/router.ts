@@ -153,6 +153,25 @@ function makeRoute(
   return r;
 }
 
+/**
+ * Handoff and digest log lines carry "[by Name]" for each note's author (compaction.ts). Hide every
+ * author name like a member name, also for people who have since left the circle and are no longer
+ * in ctx.redaction.memberNames.
+ */
+function withAuthorNames(
+  redaction: RedactionContext,
+  entries: readonly CompactEntry[],
+): RedactionContext {
+  const names = new Set(redaction.memberNames);
+  for (const e of entries) {
+    const name = typeof e.authorName === 'string' ? e.authorName.trim() : '';
+    if (name !== '') names.add(name);
+  }
+  return names.size === redaction.memberNames.length
+    ? redaction
+    : { ...redaction, memberNames: [...names] };
+}
+
 /** F6 consent. Resolves true when allowed by settings or accepted; a throwing sheet = refused. */
 async function askConsent(
   ctx: RouterContext,
@@ -426,7 +445,7 @@ export async function makeHandoff(
 
     if (ctx.settings.mode === 'private') return fallback();
     const lines = compact(inWindow, { timeZone, budgetTokens: CLOUD_DIGEST_BUDGET_TOKENS }).lines;
-    const red = redactAll(lines, ctx.redaction);
+    const red = redactAll(lines, withAuthorNames(ctx.redaction, inWindow));
     if (red.blocked) return fallback();
     const prompt = logUserPrompt(red.texts);
     if (!(await askConsent(ctx, 'handoff', prompt, red.redactions, timer))) return fallback();
@@ -520,7 +539,7 @@ export async function makeDigest(
 
     // Smart + online: prefer cloud, with the shield and consent.
     const lines = compact(valid, { timeZone, now, budgetTokens: CLOUD_DIGEST_BUDGET_TOKENS }).lines;
-    const red = redactAll(lines, ctx.redaction);
+    const red = redactAll(lines, withAuthorNames(ctx.redaction, valid));
     if (!red.blocked) {
       const prompt = logUserPrompt(red.texts);
       if (await askConsent(ctx, 'digest', prompt, red.redactions, timer)) {
