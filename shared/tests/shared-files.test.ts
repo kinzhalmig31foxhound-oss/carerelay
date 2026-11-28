@@ -109,7 +109,7 @@ describe("remote-config-defaults.json has every 8.5 key", () => {
   const rc = readJson<Record<string, unknown>>("remote-config-defaults.json");
   const expectedDefaults: Record<string, unknown> = {
     cr_model_fast: "gemini-3.5-flash-lite",
-    cr_model_smart: "gemini-3.8-flash",
+    cr_model_smart: "gemini-3.5-flash-lite",
     cr_max_tokens_structure: 400,
     cr_max_tokens_handoff: 300,
     cr_max_tokens_digest: 800,

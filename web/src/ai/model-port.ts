@@ -38,6 +38,12 @@ export interface ModelRequest {
   maxOutputTokens: number;
   /** Plain JSON Schema (shared/schemas). Set = JSON output. */
   responseSchema?: Record<string, unknown>;
+  /**
+   * Cloud only: generationConfig.thinkingConfig.thinkingLevel (ai-public.d.ts ThinkingConfig).
+   * Unset = the model's default. MINIMAL is left out on purpose: gemini-3.8-flash rejects it with
+   * a 400 (firebase.google.com/docs/ai-logic/thinking, read 29 Nov 2026).
+   */
+  thinkingLevel?: 'LOW' | 'MEDIUM' | 'HIGH';
 }
 
 export interface ModelResponse {
@@ -77,6 +83,7 @@ export function buildHybridParams(req: ModelRequest, mode: InferenceMode): Hybri
     generationConfig.responseMimeType = 'application/json';
     generationConfig.responseSchema = schema;
   }
+  if (req.thinkingLevel) generationConfig.thinkingConfig = { thinkingLevel: req.thinkingLevel };
   const params: HybridParams = {
     mode,
     inCloudParams: {
@@ -100,6 +107,17 @@ export function buildHybridParams(req: ModelRequest, mode: InferenceMode): Hybri
   return params;
 }
 
+/**
+ * DEV builds only (Vite drops this in release builds): one console line saying which mode/model
+ * failed and the SDK's error text, so a failed cloud call can be diagnosed on localhost. Never
+ * logs the prompt, the response or any token.
+ */
+function devLogModelError(req: ModelRequest, error: unknown): void {
+  if (!import.meta.env.DEV) return;
+  const message = error instanceof Error ? error.message : String(error);
+  console.warn(`[CareRelay AI] ${req.mode} ${req.model} failed: ${message.slice(0, 400)}`);
+}
+
 /** Real port: Firebase AI Logic (Gemini Developer API backend via firebase.ts loadAI()). */
 export class FirebaseModelPort implements ModelPort {
   async generate(req: ModelRequest): Promise<ModelResponse> {
@@ -115,8 +133,15 @@ export class FirebaseModelPort implements ModelPort {
     } as const;
     const params = buildHybridParams(req, modes[req.mode]);
     const model = getGenerativeModel(ai, params, { timeout: CLOUD_TIMEOUT_MS });
-    const result = await model.generateContent(req.prompt);
-    const text = result.response.text(); // throws if the prompt or candidate was blocked
+    let result: Awaited<ReturnType<typeof model.generateContent>>;
+    let text: string;
+    try {
+      result = await model.generateContent(req.prompt);
+      text = result.response.text(); // throws if the prompt or candidate was blocked
+    } catch (error) {
+      devLogModelError(req, error);
+      throw error;
+    }
     const src = result.response.inferenceSource;
     const sdkSource =
       src === InferenceSource.ON_DEVICE

@@ -524,16 +524,23 @@ export async function makeDigest(
     if (!red.blocked) {
       const prompt = logUserPrompt(red.texts);
       if (await askConsent(ctx, 'digest', prompt, red.redactions, timer)) {
-        // cr_model_smart first. Its free tier allows only 20 requests a day per project (quota read
-        // on the dev project, 28 Nov), so when that call throws (quota, model unavailable) the same
-        // redacted prompt goes once to cr_model_fast. Invalid JSON does not switch models.
+        // cr_model_smart first, then (if different and the call throws) the same redacted prompt once
+        // to cr_model_fast. Invalid JSON does not switch models. Since 29 Nov the default for
+        // cr_model_smart is gemini-3.5-flash-lite: on the dev project gemini-3.8-flash ran past the
+        // 30 s timeout at its default thinking level and again at LOW, and its free tier allows only
+        // 20 requests a day. If Remote Config sets a different smart model, it thinks at LOW and the
+        // fast model stays the fallback.
         const models = [...new Set([cfg.modelSmart, cfg.modelFast])];
         for (const model of models) {
           try {
             ctx.onStage?.('cloud');
+            const thinking =
+              model === cfg.modelSmart && model !== cfg.modelFast
+                ? { thinkingLevel: 'LOW' as const }
+                : {};
             const r = await callJson(
               port,
-              { ...base, mode: 'only_in_cloud', model },
+              { ...base, mode: 'only_in_cloud', model, ...thinking },
               prompt,
               checkDigest,
               ledgerHook('digest', red.redactions, model),

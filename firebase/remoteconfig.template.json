@@ -10,7 +10,7 @@
     },
     "cr_model_smart": {
       "defaultValue": {
-        "value": "gemini-3.8-flash"
+        "value": "gemini-3.5-flash-lite"
       },
       "description": "Cloud model for F9 (guide 8.5)",
       "valueType": "STRING"

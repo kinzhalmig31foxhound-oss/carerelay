@@ -465,15 +465,21 @@ const DIGEST_REPLY = JSON.stringify({
   doctorQuestions: ['Could [PERSON_1] be dizzy from the tablets?'],
 });
 
+/** Remote Config sets a separate smart model (the default since 29 Nov equals cr_model_fast). */
+async function useSmartModel(model: string): Promise<void> {
+  await startAiConfigLoad(() => Promise.resolve({ cr_model_smart: model }));
+}
+
 describe('makeDigest (F9)', () => {
-  it('Smart + online: prefers cloud with cr_model_smart, names hidden and restored, clipped', async () => {
+  it('Smart + online, defaults: one cloud call with flash-lite, names hidden and restored, clipped', async () => {
     stubDevice('available'); // still cloud first for F9 (6.2 table)
     const port = new FakeModelPort({ reply: () => DIGEST_REPLY });
     const res = await makeDigest(ENTRIES, makeCtx(port), { offline: false });
     const req = port.requests[0] as ModelRequest;
     expect(port.requests).toHaveLength(1);
     expect(req.mode).toBe('only_in_cloud');
-    expect(req.model).toBe('gemini-3.8-flash');
+    expect(req.model).toBe('gemini-3.5-flash-lite');
+    expect(req.thinkingLevel).toBeUndefined(); // flash-lite keeps its own default (MINIMAL)
     expect(req.maxOutputTokens).toBe(800);
     expectNoSecrets(req.prompt);
     expect(req.prompt).toContain('old breakfast'); // full week on the cloud path
@@ -481,9 +487,33 @@ describe('makeDigest (F9)', () => {
     expect(res.output.summary).toBe('Grandpa Joe had a steady week.');
     expect(res.output.doctorQuestions).toEqual(['Could Grandpa Joe be dizzy from the tablets?']);
     expect(res.output.patterns[0]?.length).toBe(300);
-    expect(res.route).toMatchObject({ source: 'cloud', modelVersion: 'gemini-3.8-flash' });
+    expect(res.route).toMatchObject({ source: 'cloud', modelVersion: 'gemini-3.5-flash-lite' });
     expect(res.route.sentText).toBe(req.prompt);
-    expect(listLedger()[0]).toMatchObject({ feature: 'digest', model: 'gemini-3.8-flash' });
+    expect(listLedger()[0]).toMatchObject({ feature: 'digest', model: 'gemini-3.5-flash-lite' });
+  });
+
+  it('defaults: when the one cloud call throws, no second cloud call -> on device', async () => {
+    stubDevice('available');
+    const port = new FakeModelPort({
+      reply: (req) => {
+        if (req.mode === 'only_in_cloud') throw new Error('Timeout has expired.');
+        return DIGEST_REPLY;
+      },
+    });
+    const res = await makeDigest(ENTRIES, makeCtx(port), { offline: false });
+    expect(port.requests.map((r) => r.mode)).toEqual(['only_in_cloud', 'only_on_device']);
+    expect(res.partial).toBe(true);
+  });
+
+  it('a Remote Config smart model is asked first, at thinking level LOW', async () => {
+    await useSmartModel('gemini-3.8-flash');
+    const port = new FakeModelPort({ reply: () => DIGEST_REPLY });
+    const res = await makeDigest(ENTRIES, makeCtx(port), { offline: false });
+    const req = port.requests[0] as ModelRequest;
+    expect(port.requests).toHaveLength(1);
+    expect(req.model).toBe('gemini-3.8-flash');
+    expect(req.thinkingLevel).toBe('LOW'); // its default (MEDIUM) ran past the 30 s timeout on dev
+    expect(res.route).toMatchObject({ source: 'cloud', modelVersion: 'gemini-3.8-flash' });
   });
 
   it('offline -> on device over the last 48 h only, partial', async () => {
@@ -533,6 +563,7 @@ describe('makeDigest (F9)', () => {
   });
 
   it('smart model throws (e.g. its 20/day free quota) -> same redacted prompt to cr_model_fast', async () => {
+    await useSmartModel('gemini-3.8-flash');
     stubDevice('available');
     const port = new FakeModelPort({
       reply: (req) => {
@@ -549,6 +580,8 @@ describe('makeDigest (F9)', () => {
     ]);
     const [first, second] = port.requests as [ModelRequest, ModelRequest];
     expect(second.prompt).toBe(first.prompt);
+    expect(first.thinkingLevel).toBe('LOW');
+    expect(second.thinkingLevel).toBeUndefined(); // the fast model keeps its own default
     expectNoSecrets(second.prompt);
     expect(ctx.consent).toHaveBeenCalledTimes(1); // one consent covers both requests
     expect(res.partial).toBe(false);
@@ -562,6 +595,7 @@ describe('makeDigest (F9)', () => {
   });
 
   it('both cloud models throw -> on-device partial, no third cloud request', async () => {
+    await useSmartModel('gemini-3.8-flash');
     stubDevice('available');
     const port = new FakeModelPort({
       reply: (req) => {
@@ -639,7 +673,8 @@ describe('prompts.ts (Remote Config with in-app defaults)', () => {
   it('defaults come from shared/remote-config-defaults.json', () => {
     expect(getAiConfig()).toEqual(DEFAULT_AI_CONFIG);
     expect(DEFAULT_AI_CONFIG.modelFast).toBe('gemini-3.5-flash-lite');
-    expect(DEFAULT_AI_CONFIG.modelSmart).toBe('gemini-3.8-flash');
+    // Same as fast since 29 Nov: gemini-3.8-flash timed out on the free tier (DECISIONS.md).
+    expect(DEFAULT_AI_CONFIG.modelSmart).toBe('gemini-3.5-flash-lite');
     expect(DEFAULT_AI_CONFIG.maxTokens).toEqual({ structure: 400, handoff: 300, digest: 800 });
   });
 
@@ -654,7 +689,7 @@ describe('prompts.ts (Remote Config with in-app defaults)', () => {
       cr_max_tokens_digest: '99999',
     });
     expect(cfg.modelFast).toBe('gemini-9-flash');
-    expect(cfg.modelSmart).toBe('gemini-3.8-flash'); // image models are never used
+    expect(cfg.modelSmart).toBe(DEFAULT_AI_CONFIG.modelSmart); // image models are never used
     expect(cfg.prompts.structure).toBe(DEFAULT_AI_CONFIG.prompts.structure);
     expect(cfg.prompts.handoff).toBe('Custom handoff prompt');
     expect(cfg.maxTokens).toEqual({ structure: 512, handoff: 300, digest: 800 });

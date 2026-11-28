@@ -81,6 +81,18 @@ describe('buildHybridParams (option names from ai-public.d.ts)', () => {
     });
   });
 
+  it('thinkingLevel goes to generationConfig.thinkingConfig; unset = model default', () => {
+    const withLevel = buildHybridParams(
+      req({ model: 'gemini-3.8-flash', thinkingLevel: 'LOW' }),
+      InferenceMode.ONLY_IN_CLOUD,
+    );
+    expect(withLevel.inCloudParams?.generationConfig?.thinkingConfig).toEqual({
+      thinkingLevel: 'LOW',
+    });
+    const without = buildHybridParams(req(), InferenceMode.ONLY_IN_CLOUD);
+    expect(without.inCloudParams?.generationConfig).not.toHaveProperty('thinkingConfig');
+  });
+
   it('plain text (handoff): no responseMimeType / schema / constraint', () => {
     const p = buildHybridParams(plainReq({ mode: 'only_on_device' }), InferenceMode.ONLY_ON_DEVICE);
     expect(p.inCloudParams?.generationConfig).toEqual({ maxOutputTokens: 400 });
