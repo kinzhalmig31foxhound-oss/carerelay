@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "emulators",
+      "runtimeExecutable": "firebase.cmd",
+      "runtimeArgs": ["emulators:start", "--only", "auth,firestore", "--project", "demo-carerelay", "--config", "firebase/firebase.json"],
+      "port": 4000
+    },
+    {
+      "name": "web-emulator",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": ["--prefix", "web", "run", "dev", "--", "--mode", "emulator", "--port", "5173", "--strictPort"],
+      "port": 5173
+    },
+    {
+      "name": "web-dev",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": ["--prefix", "web", "run", "dev", "--", "--port", "5174", "--strictPort"],
+      "port": 5174
+    }
+  ]
+}

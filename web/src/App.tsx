@@ -1,17 +1,18 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter } from 'react-router';
-import { RouterProvider } from 'react-router/dom';
 import { routes } from './routes';
-import { SessionProvider } from './app/session';
-import { ConsentHost } from './app/ConsentHost';
+import { Loading } from './ui/components/Loading';
 
 // Created once, outside the React tree (React Router docs: data routers must not live in state).
 const router = createBrowserRouter(routes);
 
+// The session (Firebase Auth + Firestore) is code-split so the first paint needs only React.
+const SessionRoot = lazy(() => import('./app/SessionRoot'));
+
 export function App() {
   return (
-    <SessionProvider>
-      <RouterProvider router={router} />
-      <ConsentHost />
-    </SessionProvider>
+    <Suspense fallback={<Loading />}>
+      <SessionRoot router={router} />
+    </Suspense>
   );
 }

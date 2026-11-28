@@ -6,6 +6,7 @@ import { useLayout, type LayoutClass } from '../hooks/useLayout';
 import { NAV_ITEMS } from './nav';
 import { Loading } from '../components/Loading';
 import { Sheet } from '../components/Sheet';
+import { Button } from '../components/Button';
 import { DemoBanner, OfflineBanner } from '../components/Banner';
 import { useOptionalSession } from '../../app/session-context';
 import { CircleGone } from './CircleGone';
@@ -137,6 +138,24 @@ function Header() {
   );
 }
 
+function StartError() {
+  return (
+    <main id="main" className="cr-standalone flex flex-col gap-4">
+      <h1 className="text-title font-bold text-ink">{strings.app.shell.startErrorTitle}</h1>
+      <p className="text-body text-ink2">{strings.app.shell.startErrorBody}</p>
+      <div>
+        <Button
+          onClick={() => {
+            window.location.reload();
+          }}
+        >
+          {strings.common.tryAgain}
+        </Button>
+      </div>
+    </main>
+  );
+}
+
 /** Banners under the header: circle deleted, offline, demo data (F2, F5). */
 function ShellBanners() {
   const session = useOptionalSession();
@@ -182,6 +201,10 @@ export function AppShell() {
   const isCompact = layout === 'compact';
   const session = useOptionalSession();
 
+  // Firebase / anonymous sign-in failed (e.g. offline on the very first visit): say so, offer a retry.
+  if (session?.startError) return <StartError />;
+  // Signing in or reading the circle list: a calm loading screen instead of an empty shell.
+  if (session?.booting) return <Loading />;
   // No circle yet (first visit, or the last circle was left/deleted): onboarding first (10.1).
   if (session?.ctx && !session.membershipsLoading && session.memberships.length === 0) {
     return <Navigate to="/onboarding" replace />;

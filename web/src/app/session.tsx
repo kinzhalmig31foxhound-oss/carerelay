@@ -17,8 +17,14 @@ import { SessionContext, type PendingConsent, type Session } from './session-con
 import { sentTexts } from './sent-texts';
 import { getProfile, getLocalActiveCircleId, setActiveCircle, type Profile } from '../data/profile';
 import { useCircle, useDataCtx, useMembers, useMemberships, useOnline } from '../data/hooks';
+import { resumePendingDelete } from '../data/circles';
+import { pruneMemberships } from '../data/memberships';
 import { getSettings, subscribeSettings } from '../ai/settings';
 import type { RouterContext } from '../ai/router';
+import demoSeed from '../../../shared/demo-seed.json';
+
+/** Fictional demo personas (F5): hidden like real members before any cloud call in a demo circle. */
+const DEMO_PERSONAS: readonly string[] = demoSeed.members;
 
 function localTimeZone(): string {
   try {
@@ -66,6 +72,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false;
     };
+  }, [ctx]);
+
+  // App start housekeeping (contract section 9): finish an interrupted circle delete, then drop
+  // mirrors of circles this user was removed from or whose owner deleted them. Best effort.
+  useEffect(() => {
+    if (!ctx) return;
+    void resumePendingDelete(ctx)
+      .catch(() => [])
+      .then(() => pruneMemberships(ctx))
+      .catch(() => []);
   }, [ctx]);
 
   const memberships = useMemberships(ctx);
@@ -127,7 +143,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         settings,
         redaction: {
           recipientAlias: circleData.recipientAlias,
-          memberNames: memberList.map((m) => m.displayName),
+          memberNames: [
+            ...memberList.map((m) => m.displayName),
+            ...(circleData.demo ? DEMO_PERSONAS : []),
+          ],
           privateWords: settings.privateWords,
         },
         consent: requestConsent,
@@ -140,6 +159,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const value: Session = {
     ctx,
+    booting: !startError && (!ctx || memberships.loading),
     startError,
     profile: ctx && profileState.uid === ctx.uid ? profileState.profile : null,
     profileLoaded: !!ctx && profileState.uid === ctx.uid,

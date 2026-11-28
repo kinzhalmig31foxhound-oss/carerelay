@@ -55,3 +55,4 @@ export { addHandoff, deleteHandoff, subscribeHandoffs, lastHandoffTime, type New
 export { addDigest, deleteDigest, subscribeDigests, type NewDigest } from './digests';
 export { seedDemoCircle, findDemoCircle, DEMO_BANNER, DEMO_CIRCLE_NAME } from './demo';
 export { LIMITS } from './sanitize';
+export { listEntriesBetween, handoffWindow, digestWindow, type TimeWindow } from './range';

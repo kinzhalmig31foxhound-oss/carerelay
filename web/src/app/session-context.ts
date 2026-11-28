@@ -23,6 +23,8 @@ export interface PendingConsent {
 
 export interface Session {
   ctx: DataCtx | null;
+  /** true while signing in or loading the circle list for the first time (shell shows Loading). */
+  booting: boolean;
   /** Sign-in / Firebase start failed. */
   startError: DataError | null;
   /** null = not loaded yet or no profile doc. */

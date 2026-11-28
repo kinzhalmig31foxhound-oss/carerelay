@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { strings } from '../../strings';
 import { useSession } from '../../app/session-context';
-import { cleanupDeletedCircle } from '../../data/circles';
 import { Button } from '../components/Button';
 
 /**
@@ -16,7 +15,8 @@ export function CircleGone() {
   useEffect(() => {
     if (!ctx || !cid) return;
     let alive = true;
-    cleanupDeletedCircle(ctx, cid)
+    import('../../data/circles')
+      .then(({ cleanupDeletedCircle }) => cleanupDeletedCircle(ctx, cid))
       .catch(() => undefined) // the owner may already have removed us; nothing left to do
       .finally(() => {
         if (alive) setDone(true);

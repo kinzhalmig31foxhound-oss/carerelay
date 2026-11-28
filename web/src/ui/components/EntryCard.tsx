@@ -46,12 +46,17 @@ export function EntryCard({
   const headingId = useId();
   const Heading = `h${headingLevel}` as const;
   const time = formatTime(entry.occurredAt, locale);
-  const name = author?.displayName ?? entry.authorName;
-  const suffix = !author
-    ? s.formerMember
-    : nameCollision && author.joinedAt
-      ? s.joined(formatShortDate(author.joinedAt, locale))
-      : null;
+  // Demo seed entries (F5) carry fictional persona names (Maya, Leo, Aunt Rosa). Demo circles are
+  // single-user (contract N6), so the persona name is shown as written, without the Owner badge.
+  const seed = entry.source === 'seed';
+  const name = seed ? entry.authorName : (author?.displayName ?? entry.authorName);
+  const suffix = seed
+    ? null
+    : !author
+      ? s.formerMember
+      : nameCollision && author.joinedAt
+        ? s.joined(formatShortDate(author.joinedAt, locale))
+        : null;
 
   return (
     <article
@@ -64,7 +69,7 @@ export function EntryCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <Avatar uid={entry.authorUid} name={name} />
+          <Avatar uid={seed ? `seed:${entry.authorName}` : entry.authorUid} name={name} />
           <Heading id={headingId} className="min-w-0 text-small font-normal text-ink2">
             <time
               dateTime={entry.occurredAt.toISOString()}
@@ -77,7 +82,7 @@ export function EntryCard({
             <span className="font-bold break-words text-ink">{name}</span>
             {suffix && <span> {suffix}</span>}
           </Heading>
-          {author?.role === 'owner' && <OwnerBadge />}
+          {!seed && author?.role === 'owner' && <OwnerBadge />}
         </div>
         <SourceChip
           source={entry.source}

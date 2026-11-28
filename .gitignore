@@ -9,6 +9,7 @@ build/
 # Secrets and local config (never commit)
 .env*
 !.env.example
+!web/.env.emulator
 *.keystore
 *.jks
 *.p12

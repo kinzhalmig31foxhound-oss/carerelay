@@ -16,7 +16,9 @@ _Updated after every finished task. If a session stops, the next one starts with
 - 26 Nov — HC2 part: projects **prod `carerelay-hybrid-38729`**, **dev `carerelay-dev-38729`** (Spark), web + Android apps registered in both, web config in repo, `.firebaserc` aliases (default stays demo-carerelay).
 
 ## In progress
-- 28 Nov ~03:50 PKT (new account, parallel agents allowed; RESCUE_PLAN scope/steps still apply): step 0 committed (6ef5aeb). `web/src/model.ts` = shared types contract (integrator-owned). Three background agents on disjoint folders: (A) `web/src/ai/` router/ondevice/settings/ledger/model-port/prompts, (B) `web/src/data/` Firestore layer + emulator test, (C) `web/src/ui/components/` presentational components. Main session integrates, then builds screens. Nothing of A/B/C is committed until integrated and the full suite is green.
+- 28 Nov 09:00 PKT: all web P0 screens built and integrated (router, data, components, session, Onboarding/Join/Log/Timeline/Handoff/Digest/More). Full suite 1149/1149, emulator 22/22, tsc/eslint/check-forbidden clean, initial JS 74.6 KB gz. Clicked through on emulators with the fake model.
+- Next: real cloud test on the dev project (needs owner: web debug token B1; maybe the reCAPTCHA site key question), responsive/iPhone polish, F12 account (P1), docs.
+- Run locally: `.claude/launch.json` → "emulators" then "web-emulator" (vite --mode emulator, fake AI). Emulator tests: from firebase/ `firebase emulators:exec --only firestore,auth --project demo-carerelay "cd ../web && npm run test:emu"`.
 
 ## Blocked / waiting on owner
 - 28 Nov 03:40 PKT — **HC2 on dev DONE, verified by CLI/API (read-only):** Firestore (default) eur3 Standard Native, live rules deny-all; Auth Anonymous + Email/Password on, email-enumeration protection on, localhost authorized; APIs firebasevertexai, generativelanguage, firebaseappcheck enabled; billing disabled. Still pending: B1 debug token (when app runs), and all of HC2 on **prod** (Firestore API not yet enabled there).

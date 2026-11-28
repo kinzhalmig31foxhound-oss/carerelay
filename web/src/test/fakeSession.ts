@@ -28,6 +28,7 @@ export const testMe: Member = {
 export function fakeSession(overrides: Partial<Session> = {}): Session {
   return {
     ctx: null,
+    booting: false,
     startError: null,
     profile: null,
     profileLoaded: false,

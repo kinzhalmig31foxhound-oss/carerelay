@@ -164,4 +164,17 @@ describe('EntryCard (10.3)', () => {
     );
     await expectNoAxeViolations(container);
   });
+
+  it('demo seed entries show the fictional persona name, without the Owner badge (F5)', () => {
+    render(
+      <EntryCard
+        entry={makeEntry({ source: 'seed', authorName: 'Aunt Rosa' })}
+        author={makeMember({ role: 'owner', displayName: 'Guest' })}
+        canEdit
+      />,
+    );
+    expect(screen.getByText('Aunt Rosa')).toBeInTheDocument();
+    expect(screen.queryByText('Guest')).not.toBeInTheDocument();
+    expect(screen.queryByText(strings.components.entry.owner)).not.toBeInTheDocument();
+  });
 });
