@@ -302,6 +302,8 @@ export const strings = {
         create: 'Create my circle',
         join: 'Join with a code',
         settingUpDemo: 'Setting up the demo circle…',
+        promise: 'Names are hidden before anything goes to the cloud, and only after you say yes.',
+        pills: ['Meds', 'Meals', 'Mood', 'Vitals', 'Handoff'],
       },
       privacy: {
         title: 'How privacy works',
@@ -390,6 +392,7 @@ export const strings = {
       tryAgain: 'Try again',
     },
     log: {
+      caringFor: 'Caring for',
       lastHandoff: (ago: string, name: string | null) =>
         name ? `Last handoff: ${ago} by ${name}` : `Last handoff: ${ago}`,
       ago: {

@@ -1,47 +1,47 @@
 {
-  "version": 3,
-  "spec": "Redesign 29 Nov 2026 (owner request: premium, not template-like): 'Mulberry & Marigold' - see docs/DESIGN.md. Generated into web CSS variables by scripts/gen-tokens.mjs. Contrast (text/bg >= 4.5:1, UI/icon >= 3:1) is checked by shared/tests/contrast.test.ts.",
+  "version": 4,
+  "spec": "Redesign v2, 29 Nov 2026 (owner chose the 'Healora' direction: calm sky and navy, warm family photos, glass cards, serif headings) - see docs/DESIGN.md. Generated into web CSS variables by scripts/gen-tokens.mjs. Contrast (text/bg >= 4.5:1, UI/icon >= 3:1) is checked by shared/tests/contrast.test.ts.",
   "contrastAdjustments": [],
   "color": {
     "light": {
-      "bg": "#FBF9FC",
+      "bg": "#F3F6FA",
       "surface": "#FFFFFF",
-      "surface2": "#F3EEF5",
-      "line": "#E7DFEA",
-      "ink": "#221726",
-      "ink2": "#5D5063",
-      "primary": "#6B2D6F",
+      "surface2": "#E8EEF6",
+      "line": "#D9E2EE",
+      "ink": "#0F1E3A",
+      "ink2": "#4A5872",
+      "primary": "#1D3A6B",
       "onPrimary": "#FFFFFF",
-      "primarySoft": "#F3E6F3",
-      "cloud": "#285A9A",
-      "cloudSoft": "#E6EEF8",
+      "primarySoft": "#E2EAF6",
+      "cloud": "#0E6F86",
+      "cloudSoft": "#E0F2F5",
       "accent": "#8A5200",
       "accentSoft": "#FDF0D9",
       "danger": "#B3261E",
       "dangerSoft": "#FCE8E6",
-      "neutralChip": "#F0EBF1",
-      "neutralChipText": "#5D5063",
-      "highlight": "#F0A030"
+      "neutralChip": "#E9EEF4",
+      "neutralChipText": "#4A5872",
+      "highlight": "#F4B860"
     },
     "dark": {
-      "bg": "#171119",
-      "surface": "#211824",
-      "surface2": "#2B2130",
-      "line": "#3B2F40",
-      "ink": "#F4EEF5",
-      "ink2": "#BDB0C2",
-      "primary": "#E3A8E6",
-      "onPrimary": "#2B0F2E",
-      "primarySoft": "#3B2340",
-      "cloud": "#9FC0F0",
-      "cloudSoft": "#1D2A40",
+      "bg": "#0A1324",
+      "surface": "#111D33",
+      "surface2": "#18263F",
+      "line": "#24365A",
+      "ink": "#EEF3FB",
+      "ink2": "#A8B6CF",
+      "primary": "#A9C3F5",
+      "onPrimary": "#0A1324",
+      "primarySoft": "#1C2F55",
+      "cloud": "#7FD6E8",
+      "cloudSoft": "#0F2C38",
       "accent": "#F7BE63",
       "accentSoft": "#3A2A12",
       "danger": "#F2B8B5",
       "dangerSoft": "#3B1F1D",
-      "neutralChip": "#2F2533",
-      "neutralChipText": "#BDB0C2",
-      "highlight": "#F7BE63"
+      "neutralChip": "#1B2944",
+      "neutralChipText": "#A8B6CF",
+      "highlight": "#F4B860"
     },
     "use": {
       "bg": "App background",
@@ -61,14 +61,14 @@
       "dangerSoft": "Red-flag banner background",
       "neutralChip": "\"No AI\" chip background",
       "neutralChipText": "\"No AI\" chip text",
-      "highlight": "Decorative marigold only (relay thread nodes, the \"now\" marker, hero illustration). Never text, never the only signal."
+      "highlight": "Decorative warm sunlight only (relay thread \"now\" glow, small accents). Never text, never the only signal."
     }
   },
   "kind": {
     "med": {
       "icon": "pill",
-      "light": "#6B2D6F",
-      "dark": "#E3A8E6",
+      "light": "#1D3A6B",
+      "dark": "#A9C3F5",
       "colorRef": "primary"
     },
     "symptom": {
@@ -85,13 +85,13 @@
     },
     "mood": {
       "icon": "smile",
-      "light": "#1F7373",
-      "dark": "#7FD3CF"
+      "light": "#7A4FB0",
+      "dark": "#C9B0F0"
     },
     "vitals": {
       "icon": "heart-pulse",
-      "light": "#285A9A",
-      "dark": "#9FC0F0",
+      "light": "#0E6F86",
+      "dark": "#7FD6E8",
       "colorRef": "cloud"
     },
     "activity": {
@@ -101,8 +101,8 @@
     },
     "note": {
       "icon": "pencil",
-      "light": "#5D5063",
-      "dark": "#BDB0C2",
+      "light": "#4A5872",
+      "dark": "#A8B6CF",
       "colorRef": "ink2"
     }
   },
@@ -116,18 +116,18 @@
       "baseFontSizePx": 16,
       "roles": {
         "display": {
-          "use": "Display (onboarding hero)",
-          "fontSize": "clamp(2.375rem, 1.6rem + 3.4vw, 3.5rem)",
-          "lineHeight": 1.02,
-          "fontWeight": 760,
-          "letterSpacing": "-0.035em"
+          "use": "Display (welcome hero), serif",
+          "fontSize": "clamp(2.75rem, 1.9rem + 4.2vw, 4.5rem)",
+          "lineHeight": 0.98,
+          "fontWeight": 400,
+          "letterSpacing": "-0.02em"
         },
         "title": {
-          "use": "Title (screen)",
-          "fontSize": "clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem)",
-          "lineHeight": 1.08,
-          "fontWeight": 740,
-          "letterSpacing": "-0.025em"
+          "use": "Title (screen), serif",
+          "fontSize": "clamp(2.125rem, 1.7rem + 1.8vw, 2.875rem)",
+          "lineHeight": 1.02,
+          "fontWeight": 400,
+          "letterSpacing": "-0.015em"
         },
         "section": {
           "use": "Section",
@@ -154,7 +154,9 @@
           "lineHeight": 1,
           "fontWeight": 600
         }
-      }
+      },
+      "displayFontFamily": "\"Instrument Serif\", Georgia, \"Times New Roman\", serif",
+      "displayFontPackage": "@fontsource/instrument-serif (OFL-1.1, self-hosted from npm; 400 + italic)"
     },
     "android": {
       "fontFamily": "default M3 typography (Roboto); do not bundle fonts",
@@ -223,11 +225,11 @@
   "radiusNote": "Pill buttons and chips; soft panels 24; sheets 28 (top corners only on mobile sheets). Content entries have no box at all.",
   "elevation": {
     "card": {
-      "light": "no border, no shadow: entries sit on the relay thread, separated by space",
-      "dark": "same"
+      "light": "white glass cards: surface at 78% over the page with blur, 1px white inner edge, soft navy shadow",
+      "dark": "surface at 70% with blur"
     },
-    "floating": "0 18px 50px -16px rgba(34,23,38,.30), 0 2px 6px rgba(34,23,38,.06)",
-    "sheetShadow": "0 -10px 60px -12px rgba(23,17,25,.35)"
+    "floating": "0 24px 60px -24px rgba(15,30,58,.35), 0 2px 8px rgba(15,30,58,.06)",
+    "sheetShadow": "0 -10px 60px -12px rgba(10,19,36,.35)"
   },
   "touchTarget": {
     "webMinCssPx": 44,

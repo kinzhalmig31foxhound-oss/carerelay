@@ -1,8 +1,10 @@
-# CareRelay design: "Mulberry & Marigold" (29 Nov 2026)
+# CareRelay design: "Sky & Navy" (v2, 29 Nov 2026)
 
-The owner asked for a premium look that does not read as template-made. This file records the
-choices so later changes stay consistent. Tokens live in `shared/design-tokens.json` and are
-generated into `web/src/styles/tokens.css` (`node scripts/gen-tokens.mjs`).
+The owner chose this direction from reference shots of healthcare sites ("Healora" and similar):
+calm sky and navy, a warm photo of real family care, glass cards, pill controls and serif headings.
+It replaces v1 ("Mulberry & Marigold", same day). Tokens live in `shared/design-tokens.json` and are
+generated into `web/src/styles/tokens.css` (`node scripts/gen-tokens.mjs`). Photo and font credits:
+[CREDITS.md](CREDITS.md).
 
 ## Subject
 
@@ -11,38 +13,38 @@ night. People read them on a phone, often tired, sometimes with weak eyesight.
 
 ## Colour
 
-| Role | Light | Dark ("night shift") | Why |
+| Role | Light | Dark | Use |
 |---|---|---|---|
-| Paper (bg) | `#FBF9FC` | `#171119` | A faint mulberry tint, not cream, not grey |
-| Ink | `#221726` | `#F4EEF5` | Aubergine ink instead of black |
-| Mulberry (primary) | `#6B2D6F` | `#E3A8E6` | Purple is the colour of dementia awareness and of dignity in care |
-| Marigold (highlight, decorative) | `#F0A030` | `#F7BE63` | Warmth; the "now" and the handoff moments |
-| Amber text (accent) | `#8A5200` | `#F7BE63` | Follow-ups that need doing |
-| Google Cloud (cloud) | `#285A9A` | `#9FC0F0` | Kept apart from mulberry, so "on this device" and "cloud" never look alike |
+| Mist (bg) | `#F3F6FA` | `#0A1324` | Page, with a soft sky haze at the top |
+| Ink | `#0F1E3A` | `#EEF3FB` | Text |
+| Navy (primary) | `#1D3A6B` | `#A9C3F5` | Buttons, active tab, links, "On this device" |
+| Teal (cloud) | `#0E6F86` | `#7FD6E8` | "Google Cloud, names hidden" (kept apart from navy) |
+| Amber (accent) | `#8A5200` | `#F7BE63` | Follow-ups |
+| Sunlight (highlight) | `#F4B860` | `#F4B860` | Decorative only: the newest note's glow |
 
-Every text and icon pair is checked by `shared/tests/contrast.test.ts` (4.5:1 text, 3:1 UI), light
-and dark. `highlight` and `line` are decorative only.
+The welcome hero uses a fixed navy (`#0A1324`) veil over the photo in both themes, so its white text
+keeps at least 4.5:1 contrast. Every token pair is checked by `shared/tests/contrast.test.ts`.
 
 ## Type
 
-One family: Atkinson Hyperlegible Next (Braille Institute, OFL), variable 200 to 800, self-hosted.
-It was drawn for low vision, which fits the people who use this app. Hierarchy comes from weight
-and tracking: display 760 at -0.035em, titles 740 at -0.025em, body 400 at 1.6 line height.
+- **Instrument Serif** (OFL) for screen titles and the hero headline, the last word in italic.
+  It has one weight, so titles are never fake-bolded.
+- **Atkinson Hyperlegible Next** (OFL, variable) for everything people read: built for low vision.
 
 ## Layout
 
-- **The relay thread.** Notes are not boxed cards. They hang on one continuous line, each with a
-  node in the colour of its first kind. The newest note's node glows once in marigold.
-- **One container style.** Soft panels (`.cr-panel`, surface2, radius 24) hold controls. Results
-  you can copy or share (handoff, digest) sit on raised paper with the one floating shadow.
-- **Floating tab bar** on phones, a quiet rail on larger screens; the active tab's pill moves.
+- **Welcome:** full-width photo hero (a daughter and her mother), navy veil, white pill navbar with
+  the brand and "Join with a code", kind pills, serif headline, a white "Try the demo circle" pill,
+  and a glass card with the relay thread, the family avatars and the privacy promise.
+- **App:** floating white pill header, floating pill tab bar (active tab is a navy pill), glass
+  cards (`.cr-glass`, `.cr-panel`) for the composer, controls and quick actions, a "Caring for"
+  card with a small photo and the circle's avatars, notes on the relay thread (no boxed cards).
 - No middle-dot meta strings and no all-caps labels.
 
 ## Motion
 
-- One orchestrated moment: the welcome illustration draws the thread, the family appears on it,
-  and one marigold care note travels from the first person to the last, once.
+- One orchestrated moment: the relay thread in the hero card draws itself, the family appears, and
+  one care note travels from the first person to the last, once.
 - Motion that answers a tap: sheets rise with a spring curve, a saved note rises onto the thread,
   buttons press to 0.98.
-- `prefers-reduced-motion`: movement is replaced by short fades and the illustration shows its
-  finished state.
+- `prefers-reduced-motion`: short fades only; the hero shows its finished state.

@@ -206,12 +206,12 @@ describe("design-tokens.json (9.1-9.4)", () => {
     expect(Object.keys(t.color[mode]).sort()).toEqual([...NAMES].sort());
     for (const v of Object.values(t.color[mode])) expect(v).toMatch(/^#[0-9A-F]{6}$/);
   });
-  it("spot-check the 'Mulberry & Marigold' values (owner redesign, 29 Nov; docs/DESIGN.md)", () => {
-    expect(t.color.light.bg).toBe("#FBF9FC");
-    expect(t.color.light.primary).toBe("#6B2D6F");
-    expect(t.color.dark.primary).toBe("#E3A8E6");
-    expect(t.color.dark.neutralChipText).toBe("#BDB0C2");
-    expect(t.kind.mood).toMatchObject({ light: "#1F7373", dark: "#7FD3CF" });
+  it("spot-check the 'Sky & Navy' values (owner redesign v2, 29 Nov; docs/DESIGN.md)", () => {
+    expect(t.color.light.bg).toBe("#F3F6FA");
+    expect(t.color.light.primary).toBe("#1D3A6B");
+    expect(t.color.dark.primary).toBe("#A9C3F5");
+    expect(t.color.dark.neutralChipText).toBe("#A8B6CF");
+    expect(t.kind.mood).toMatchObject({ light: "#7A4FB0", dark: "#C9B0F0" });
     expect(t.kind.activity).toMatchObject({ light: "#2F7A4A", dark: "#8FD19E" });
   });
   it("kinds, type roles, spacing, radius, motion", () => {

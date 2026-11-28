@@ -31,6 +31,8 @@
   --color-kind-vitals: var(--cr-kind-vitals);
   --color-kind-activity: var(--cr-kind-activity);
   --color-highlight: var(--cr-highlight);
+  /* Photo overlays only (the welcome hero): white text/glass on the photo, any theme. */
+  --color-white: #ffffff;
 }
 
 @theme {
@@ -38,19 +40,18 @@
   --breakpoint-medium: 37.5rem;
   --breakpoint-expanded: 64rem;
 
-  /* Typography (shared/design-tokens.json, 29 Nov redesign): one family, Atkinson Hyperlegible
-     Next, built for low vision - legibility is the brand. Weight and tracking carry hierarchy. */
+  /* Typography (shared/design-tokens.json, redesign v2): Instrument Serif for screen titles and
+     the welcome hero; Atkinson Hyperlegible Next (built for low vision) for everything people read. */
   --font-sans:
     'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', system-ui, -apple-system,
     'Segoe UI', Roboto, sans-serif;
-  --text-display: clamp(2.375rem, 1.6rem + 3.4vw, 3.5rem);
-  --text-display--line-height: 1.02;
-  --text-display--letter-spacing: -0.035em;
-  --text-display--font-weight: 760;
-  --text-title: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem);
-  --text-title--line-height: 1.08;
-  --text-title--letter-spacing: -0.025em;
-  --text-title--font-weight: 740;
+  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --text-display: clamp(2.75rem, 1.9rem + 4.2vw, 4.5rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.02em;
+  --text-title: clamp(2.125rem, 1.7rem + 1.8vw, 2.875rem);
+  --text-title--line-height: 1.02;
+  --text-title--letter-spacing: -0.015em;
   --text-section: 1.1875rem;
   --text-section--line-height: 1.3;
   --text-section--letter-spacing: -0.01em;
@@ -67,10 +68,9 @@
   --radius-input: 18px;
   --radius-card: 24px;
   --radius-sheet: 28px;
-  --shadow-sheet: 0 -10px 60px -12px rgba(23, 17, 25, 0.35);
-  --shadow-floating: 0 18px 50px -16px rgba(34, 23, 38, 0.3), 0 2px 6px rgba(34, 23, 38, 0.06);
-  --shadow-press:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 22px -10px rgba(107, 45, 111, 0.55);
+  --shadow-sheet: 0 -10px 60px -12px rgba(10, 19, 36, 0.35);
+  --shadow-floating: 0 24px 60px -24px rgba(15, 30, 58, 0.35), 0 2px 8px rgba(15, 30, 58, 0.06);
+  --shadow-press: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 24px -12px rgba(29, 58, 107, 0.6);
 
   /* Motion: one standard curve, one spring-like curve for things that answer a tap. */
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -86,6 +86,19 @@
   body {
     min-height: 100dvh;
     background-color: var(--color-bg);
+    /* A soft sky haze at the top of every page (Healora direction). */
+    background-image:
+      radial-gradient(
+        70rem 32rem at 88% -12%,
+        color-mix(in oklab, var(--color-cloud-soft) 85%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        50rem 26rem at -10% -8%,
+        color-mix(in oklab, var(--color-primary-soft) 80%, transparent),
+        transparent 70%
+      );
+    background-repeat: no-repeat;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: var(--text-body);
@@ -103,6 +116,13 @@
 
   p {
     text-wrap: pretty;
+  }
+
+  /* Serif titles: Instrument Serif has one weight, so never fake-bold it. */
+  .text-display,
+  .text-title {
+    font-family: var(--font-display) !important;
+    font-weight: 400 !important;
   }
 
   ::selection {
@@ -147,11 +167,17 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
-    /* Paper-coloured glass: content scrolls softly underneath, no hard border. */
-    background-color: color-mix(in oklab, var(--color-bg) 82%, transparent);
-    -webkit-backdrop-filter: saturate(1.4) blur(14px);
-    backdrop-filter: saturate(1.4) blur(14px);
+    /* Floating white pill navbar (Healora direction): content scrolls underneath the glass. */
+    top: calc(10px + env(safe-area-inset-top));
+    margin: calc(10px + env(safe-area-inset-top)) 12px 0;
+    padding: 6px 6px 6px 12px;
+    border-radius: var(--radius-chip);
+    background-color: color-mix(in oklab, var(--color-surface) 82%, transparent);
+    -webkit-backdrop-filter: saturate(1.5) blur(18px);
+    backdrop-filter: saturate(1.5) blur(18px);
+    box-shadow: var(--shadow-floating);
+    outline: 1px solid color-mix(in oklab, var(--color-surface) 70%, transparent);
+    outline-offset: -1px;
   }
 
   .cr-main {
@@ -267,7 +293,9 @@
   }
 
   .cr-nav-link[aria-current='page'] .cr-nav-indicator {
-    background-color: var(--color-primary-soft);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    box-shadow: var(--shadow-press);
     transform: translateY(-1px) scale(1.04);
   }
 
@@ -275,10 +303,19 @@
     gap: 2px;
   }
 
-  /* ---------- soft panel: the one container style (composer, controls, status) ---------- */
-  .cr-panel {
+  /* ---------- glass panel: the one container style (composer, controls, status) ---------- */
+  .cr-panel,
+  .cr-glass {
     border-radius: var(--radius-card);
-    background-color: var(--color-surface2);
+    background-color: color-mix(in oklab, var(--color-surface) 80%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(16px);
+    backdrop-filter: saturate(1.4) blur(16px);
+    box-shadow: var(--shadow-floating);
+    outline: 1px solid color-mix(in oklab, var(--color-surface) 70%, transparent);
+    outline-offset: -1px;
+  }
+
+  .cr-panel {
     padding: 20px;
   }
 
@@ -366,7 +403,7 @@
 
   @media (min-width: 37.5rem) {
     .cr-header {
-      padding-inline: 24px;
+      margin-inline: 24px;
     }
     .cr-main {
       padding: 24px 24px calc(24px + env(safe-area-inset-bottom));
@@ -375,7 +412,7 @@
 
   @media (min-width: 64rem) {
     .cr-header {
-      padding-inline: 32px;
+      margin-inline: 32px;
     }
     .cr-main {
       padding: 32px 32px calc(32px + env(safe-area-inset-bottom));

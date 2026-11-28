@@ -47,7 +47,7 @@ export function FilterChips({ value, onChange, className }: FilterChipsProps) {
               'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-chip border px-4 text-small font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-200 active:scale-[0.97]',
               pressed
                 ? 'border-primary bg-primary text-on-primary shadow-[var(--shadow-press)]'
-                : 'border-transparent bg-surface2 text-ink hover:bg-primary-soft',
+                : 'border-line/70 bg-surface/80 text-ink backdrop-blur-md hover:bg-primary-soft',
             )}
           >
             <Icon size={16} aria-hidden="true" className="shrink-0" />

@@ -9,6 +9,7 @@ import { useEntries, useHandoffs } from '../../data/hooks';
 import type { RouteStage } from '../../model';
 import { strings } from '../../strings';
 import {
+  Avatar,
   Banner,
   Composer,
   Disclaimer,
@@ -29,7 +30,7 @@ const t = strings.app.log;
 const TODAY_LIMIT = 5;
 
 const quickAction =
-  'group inline-flex min-h-14 w-full items-center gap-3 rounded-[22px] bg-surface2 px-4 py-3 text-body font-bold text-ink transition-[background-color,transform] duration-200 hover:bg-primary-soft active:scale-[0.99] [&>svg]:text-primary';
+  'cr-glass group inline-flex min-h-14 w-full items-center gap-3 px-4 py-3 text-body font-bold text-ink transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.99] [&>svg]:text-primary';
 
 interface RedFlagState {
   matched: string[];
@@ -163,6 +164,34 @@ export default function LogScreen() {
 
   return (
     <Screen title={strings.screens.log.title}>
+      {circle && (
+        <div className="cr-glass flex items-center gap-4 p-2.5 pr-4">
+          <img
+            src="/photos/hands-600.webp"
+            alt=""
+            width={600}
+            height={600}
+            decoding="async"
+            className="size-16 shrink-0 rounded-[18px] object-cover"
+          />
+          <p className="flex min-w-0 flex-col">
+            <span className="text-small text-ink2">{t.caringFor}</span>
+            <span className="truncate font-display text-[1.75rem] leading-tight text-ink">
+              {circle.recipientAlias}
+            </span>
+          </p>
+          <span className="ml-auto flex shrink-0 -space-x-2" aria-hidden="true">
+            {members.slice(0, 4).map((m) => (
+              <Avatar
+                key={m.uid}
+                uid={m.uid}
+                name={m.displayName}
+                className="ring-2 ring-surface"
+              />
+            ))}
+          </span>
+        </div>
+      )}
       {redFlag && (
         <RedFlagBanner
           key={redFlag.key}

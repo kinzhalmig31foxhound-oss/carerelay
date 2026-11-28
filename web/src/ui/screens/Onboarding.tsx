@@ -198,10 +198,12 @@ export default function OnboardingScreen() {
   return (
     <main id="main" className="cr-standalone flex flex-col">
       <PageColumn>
-        <div className="flex min-h-11 items-center justify-between gap-3">
-          {leading}
-          {trailing}
-        </div>
+        {step !== 1 && (
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            {leading}
+            {trailing}
+          </div>
+        )}
 
         {step > 1 && (
           <div className="flex flex-col gap-2">
@@ -241,6 +243,7 @@ export default function OnboardingScreen() {
               onCreate={() => {
                 if (busy === null) goTo(2);
               }}
+              topBar={add ? <BackLink to="/" label={o.back} /> : <BrandMark />}
             />
           )}
           {step === 2 && (
