@@ -1,4 +1,11 @@
-# CareRelay design: "Sky & Navy" (v2, 29 Nov 2026)
+# CareRelay design: "Sky & Navy" (v2.1, 29 Nov 2026)
+
+**Update v2.1:** light only (dark mode switched off, `applyTheme('light')` in `main.tsx`), and the
+welcome step is now a full welcome site: floating navbar with section links, light photo hero with
+floating glass cards, a moving marquee, "How it works" photo cards, note kinds, privacy (with a
+look at the real consent sheet), weekly digest, honest facts, questions and a final call. Motion:
+scroll reveal (IntersectionObserver), marquee, gently floating cards, hero photo settle; all off
+with reduced motion. No invented numbers or testimonials.
 
 The owner chose this direction from reference shots of healthcare sites ("Healora" and similar):
 calm sky and navy, a warm photo of real family care, glass cards, pill controls and serif headings.

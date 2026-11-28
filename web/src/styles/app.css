@@ -430,6 +430,114 @@
   }
 }
 
+/* ---------- landing (welcome) motion ---------- */
+@layer components {
+  /* Scroll reveal: hidden only after the hook has switched it on (IntersectionObserver present,
+     motion allowed), so content is always visible without JS or in tests. */
+  [data-reveal='on'] .cr-reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition:
+      opacity 700ms var(--ease-standard),
+      transform 900ms var(--ease-spring);
+    transition-delay: calc(var(--i, 0) * 90ms);
+  }
+
+  [data-reveal='on'] .cr-reveal[data-shown] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .cr-hero-photo {
+    animation: cr-zoom 2200ms var(--ease-standard) both;
+  }
+
+  .cr-float {
+    animation: cr-bob 6s ease-in-out var(--d, 0s) infinite alternate;
+  }
+
+  .cr-marquee {
+    display: flex;
+    width: max-content;
+    animation: cr-marquee 42s linear infinite;
+  }
+
+  .cr-marquee:hover {
+    animation-play-state: paused;
+  }
+
+  .cr-arrow {
+    transition: transform 260ms var(--ease-spring);
+  }
+
+  a:hover .cr-arrow,
+  button:hover .cr-arrow {
+    transform: translate(2px, -2px) rotate(8deg);
+  }
+
+  .cr-lift {
+    transition:
+      transform 360ms var(--ease-spring),
+      box-shadow 360ms var(--ease-standard);
+  }
+
+  .cr-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 30px 70px -28px rgba(15, 30, 58, 0.45);
+  }
+
+  .cr-lift:hover img {
+    transform: scale(1.04);
+  }
+
+  .cr-lift img {
+    transition: transform 900ms var(--ease-standard);
+  }
+
+  details.cr-faq > summary {
+    list-style: none;
+  }
+
+  details.cr-faq > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details.cr-faq[open] .cr-faq-icon {
+    transform: rotate(45deg);
+  }
+
+  .cr-faq-icon {
+    transition: transform 300ms var(--ease-spring);
+  }
+}
+
+@keyframes cr-zoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes cr-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes cr-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @keyframes cr-rise {
   from {
     opacity: 0;
@@ -513,6 +621,12 @@
 
 /* 9.4 reduced motion: replace movement with 150 ms opacity fades */
 @media (prefers-reduced-motion: reduce) {
+  .cr-hero-photo,
+  .cr-float,
+  .cr-marquee {
+    animation: none !important;
+  }
+
   .screen-enter,
   .cr-entry-new {
     animation: cr-fade-in 150ms linear both;

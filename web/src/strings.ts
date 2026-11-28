@@ -304,6 +304,130 @@ export const strings = {
         settingUpDemo: 'Setting up the demo circle…',
         promise: 'Names are hidden before anything goes to the cloud, and only after you say yes.',
         pills: ['Meds', 'Meals', 'Mood', 'Vitals', 'Handoff'],
+        landing: {
+          nav: {
+            label: 'Page sections',
+            how: 'How it works',
+            privacy: 'Privacy',
+            faq: 'Questions',
+          },
+          badge: 'Private by default',
+          familyLine: 'One circle for the whole family',
+          heroCards: {
+            deviceTitle: 'AI on your phone',
+            deviceBody: 'When Chrome can run it, your note never leaves the device.',
+            noteWho: 'Maya',
+            noteWhen: '09:10',
+            noteItems: [
+              ['Took BP tablets', '2'],
+              ['Ate half lunch', ''],
+            ] as const,
+            noteChip: 'Names hidden',
+            handoffTitle: 'Handoff ready',
+            handoffBody: '8 notes since 8 pm',
+          },
+          marquee: [
+            'Private by default',
+            'AI on your device',
+            'Names hidden before the cloud',
+            'One timeline for the family',
+            'Shift handoffs in seconds',
+            'Weekly digest for the doctor',
+            'Free to use',
+          ],
+          how: {
+            title: 'From a quick note to a calm handoff',
+            body: 'Three steps, the same for everyone in the family.',
+            steps: [
+              {
+                title: 'Log it in seconds',
+                body: 'Type how the day went. CareRelay sorts it into meds, meals, mood and more.',
+              },
+              {
+                title: 'See one timeline',
+                body: 'Every note from the family, newest first, on any phone or laptop.',
+              },
+              {
+                title: 'Hand off with confidence',
+                body: 'One tap writes the handoff: since last shift, watch for, to do.',
+              },
+            ],
+          },
+          kinds: {
+            title: 'Every kind of care note',
+            body: 'Each note is split into clear items, with an icon and a colour for each kind.',
+            followUps: 'Follow-ups',
+          },
+          privacy: {
+            title: 'Private by default.',
+            titleItalic: 'Always your call.',
+            points: [
+              {
+                title: 'On your device first',
+                body: 'When Chrome’s built-in Gemini Nano is available, the note is organized on your phone or laptop.',
+              },
+              {
+                title: 'Names hidden before the cloud',
+                body: 'Otherwise names and numbers become placeholders, and you see the exact text before it is sent.',
+              },
+              {
+                title: 'Private only mode',
+                body: 'Turn it on and CareRelay never uses the cloud. Notes are saved as you wrote them.',
+              },
+            ],
+            previewTitle: 'This is exactly what will be sent',
+            previewText: '<note>[PERSON_1] took 2 BP tablets at 9, a bit dizzy after.</note>',
+            previewHidden: '1 name hidden',
+            previewSend: 'Send with names hidden',
+          },
+          digest: {
+            title: 'Ready for the doctor visit',
+            body: 'A weekly summary, repeated patterns and calm questions to ask, made from your own notes.',
+            cardTitle: 'Weekly digest',
+            summary: 'A steady week. Tablets taken every morning; dizziness on 3 of 7 days.',
+            question: 'Could the morning dizziness be related to the blood-pressure tablets?',
+          },
+          facts: [
+            { value: '0', label: 'names sent to the cloud without your OK' },
+            {
+              value: '3',
+              label: 'places AI can run: your device, the cloud with names hidden, or nowhere',
+            },
+            { value: '1', label: 'shared timeline for the whole family' },
+            { value: 'Free', label: 'no card, and no sign-up for the demo' },
+          ],
+          faq: {
+            title: 'Questions, answered',
+            items: [
+              {
+                q: 'Is CareRelay free?',
+                a: 'Yes. It runs on free tiers and needs no card. The demo needs no sign-up.',
+              },
+              {
+                q: 'Where does the AI run?',
+                a: 'On your device with Chrome’s built-in Gemini Nano when it is available. Otherwise Google Cloud gets the note with names and numbers hidden, after you see exactly what will be sent.',
+              },
+              {
+                q: 'Who can see our notes?',
+                a: 'Only the people in your circle. You invite them with a code that you can cancel at any time.',
+              },
+              {
+                q: 'Does it work without internet?',
+                a: 'Yes. Notes you write offline are saved on the phone and sync when you are back online.',
+              },
+              {
+                q: 'Is this medical advice?',
+                a: 'No. CareRelay is not a medical device. In an emergency, call your local emergency number (1122 in Pakistan).',
+              },
+            ],
+          },
+          final: {
+            title: 'Start with the demo circle',
+            body: 'Fictional notes from a family caring for Grandpa Joe. No sign-up needed.',
+            cta: 'Get started',
+          },
+          footer: 'Not a medical device. Photos from Unsplash. Built for #BuildHybridAI 2026.',
+        },
       },
       privacy: {
         title: 'How privacy works',

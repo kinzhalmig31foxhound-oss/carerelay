@@ -8,9 +8,10 @@ import '@fontsource/instrument-serif/latin-400.css';
 import '@fontsource/instrument-serif/latin-400-italic.css';
 import './styles/app.css';
 import { App } from './App';
-import { applyStoredTheme } from './theme';
+import { applyTheme } from './theme';
 
-applyStoredTheme();
+// Light only (owner decision, 29 Nov): the design is light and airy; dark mode is switched off.
+applyTheme('light');
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element #root not found');

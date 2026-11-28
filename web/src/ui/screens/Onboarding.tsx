@@ -195,15 +195,49 @@ export default function OnboardingScreen() {
       </Button>
     ) : null;
 
+  if (step === 1) {
+    return (
+      <main
+        id="main"
+        className="min-h-dvh px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] medium:px-6"
+      >
+        <div className="screen-enter">
+          <WelcomeStep
+            headingRef={headingRef}
+            demoLoading={busy === 'demo' || waiting}
+            demoBlocked={!!startError || busy === 'create'}
+            busy={busy !== null}
+            status={status}
+            error={error?.where === 'demo' ? error.message : null}
+            onDemo={() => {
+              void runDemo();
+            }}
+            onCreate={() => {
+              if (busy === null) goTo(2);
+            }}
+            topBar={add ? <BackLink to="/" label={o.back} /> : <BrandMark />}
+            notice={
+              startError && (
+                <StartErrorBanner
+                  title={o.startError}
+                  message={startError.message}
+                  retryLabel={o.tryAgain}
+                />
+              )
+            }
+          />
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main id="main" className="cr-standalone flex flex-col">
       <PageColumn>
-        {step !== 1 && (
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            {leading}
-            {trailing}
-          </div>
-        )}
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          {leading}
+          {trailing}
+        </div>
 
         {step > 1 && (
           <div className="flex flex-col gap-2">
@@ -228,24 +262,7 @@ export default function OnboardingScreen() {
           />
         )}
 
-        <div key={step} className={cx('screen-enter', step === 1 && 'my-auto')}>
-          {step === 1 && (
-            <WelcomeStep
-              headingRef={headingRef}
-              demoLoading={busy === 'demo' || waiting}
-              demoBlocked={!!startError || busy === 'create'}
-              busy={busy !== null}
-              status={status}
-              error={error?.where === 'demo' ? error.message : null}
-              onDemo={() => {
-                void runDemo();
-              }}
-              onCreate={() => {
-                if (busy === null) goTo(2);
-              }}
-              topBar={add ? <BackLink to="/" label={o.back} /> : <BrandMark />}
-            />
-          )}
+        <div key={step} className="screen-enter">
           {step === 2 && (
             <PrivacyStep
               headingRef={headingRef}

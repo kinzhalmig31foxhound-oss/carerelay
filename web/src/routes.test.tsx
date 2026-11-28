@@ -28,7 +28,10 @@ describe('routes (MASTER_GUIDE 11.1)', () => {
   it('onboarding and join are full-screen (no AppShell nav)', async () => {
     await renderRoute('/onboarding');
     await screen.findByRole('heading', { level: 1, name: s.onboarding.title });
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    // The welcome page has its own in-page section links, but never the app's primary navigation.
+    expect(
+      screen.queryByRole('navigation', { name: strings.shell.primaryNav }),
+    ).not.toBeInTheDocument();
   });
 
   it('join shows the invite code as plain text, never as markup', async () => {
