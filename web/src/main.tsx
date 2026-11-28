@@ -1,8 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-// Atkinson Hyperlegible (OFL-1.1), self-hosted, latin subset, weights 400 + 700, font-display: swap.
-import '@fontsource/atkinson-hyperlegible/latin-400.css';
-import '@fontsource/atkinson-hyperlegible/latin-700.css';
+// Atkinson Hyperlegible Next (OFL-1.1, Braille Institute), self-hosted variable font, weights 200-800,
+// font-display: swap; the browser loads only the latin / latin-ext file it needs (unicode-range).
+import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
 import './styles/app.css';
 import { App } from './App';
 import { applyStoredTheme } from './theme';

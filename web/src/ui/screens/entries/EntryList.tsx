@@ -13,6 +13,8 @@ export interface EntryListProps {
   /** Card heading level (3 under a day header h2). */
   headingLevel?: 3 | 4;
   label?: string;
+  /** Log screen: the newest note glows once on the thread (and rises in when it is new). */
+  highlightFirst?: boolean;
 }
 
 /**
@@ -27,13 +29,14 @@ export function EntryList({
   selectedId = null,
   headingLevel = 3,
   label,
+  highlightFirst = false,
 }: EntryListProps) {
   const byUid = useMemo(() => new Map(members.map((m) => [m.uid, m])), [members]);
   const collisions = useMemo(() => findNameCollisions(members), [members]);
 
   return (
-    <ul className="flex flex-col gap-3" aria-label={label}>
-      {entries.map((entry) => {
+    <ul className="cr-thread gap-1" aria-label={label}>
+      {entries.map((entry, index) => {
         const author = byUid.get(entry.authorUid);
         const name =
           entry.source === 'seed' ? entry.authorName : (author?.displayName ?? entry.authorName);
@@ -42,10 +45,9 @@ export function EntryList({
           <li
             key={entry.id}
             className={[
-              'relative rounded-card',
+              'group relative rounded-[22px]',
               '[&>article]:relative [&>article]:z-[1] [&>article]:pointer-events-none',
-              '[&>article]:transition-colors [&_article_button]:pointer-events-auto',
-              selected ? '' : 'hover:[&>article]:border-ink2',
+              '[&_article_button]:pointer-events-auto',
             ].join(' ')}
           >
             <button
@@ -54,7 +56,7 @@ export function EntryList({
                 host.open(entry);
               }}
               aria-current={selected ? 'true' : undefined}
-              className="absolute inset-0 z-0 rounded-card"
+              className="absolute inset-y-0 left-[30px] right-0 z-0 rounded-[22px]"
             >
               <span className="sr-only">
                 {strings.app.timeline.open(formatTime(entry.occurredAt), name)}
@@ -69,6 +71,7 @@ export function EntryList({
               onSourceClick={host.showSource}
               selected={selected}
               headingLevel={headingLevel}
+              latest={highlightFirst && index === 0}
             />
           </li>
         );

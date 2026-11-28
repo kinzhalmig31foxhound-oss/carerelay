@@ -77,7 +77,7 @@ export const strings = {
     /** F6 source chip variants: always icon + text. */
     source: {
       on_device: 'On this device',
-      cloud: 'Google Cloud · names hidden',
+      cloud: 'Google Cloud, names hidden',
       none: 'No AI',
       seed: 'Demo data',
       offline: 'Offline',
@@ -344,7 +344,7 @@ export const strings = {
           },
           {
             heading: 'Where each result was made',
-            body: 'Every note and handoff has a label: On this device, Google Cloud · names hidden, or No AI. Tap it for details.',
+            body: 'Every note and handoff has a label: On this device, Google Cloud (names hidden), or No AI. Tap it for details.',
           },
         ],
         medicalHeading: 'Not medical advice',
@@ -514,7 +514,7 @@ export const strings = {
       notSaved: (reason: string) => `This digest was not saved. ${reason}`,
       historyHeading: 'Earlier digests',
       historyEmpty: 'Digests you make will appear here.',
-      by: (name: string, when: string) => `by ${name} · ${when}`,
+      by: (name: string, when: string) => `by ${name}, ${when}`,
       formerMember: 'a former member',
       starting: 'Opening your circle…',
       notReady: 'CareRelay is still starting. Try again in a moment.',
@@ -677,7 +677,7 @@ export const strings = {
         emptyTitle: 'No cloud requests yet',
         emptyBody: 'When CareRelay uses Google Cloud, each request appears here.',
         summary: (requests: number, chars: string, hidden: string) =>
-          `${requests === 1 ? '1 request' : `${requests} requests`} · ${chars} characters sent · ${hidden} items hidden`,
+          `${requests === 1 ? '1 request' : `${requests} requests`}, ${chars} characters sent, ${hidden} items hidden`,
         listLabel: 'Cloud requests',
         time: 'Time',
         feature: 'Feature',

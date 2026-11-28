@@ -15,7 +15,7 @@ export const AVATAR_PALETTE: readonly string[] = [
   'bg-accent-soft text-accent',
   'bg-primary text-on-primary',
   'bg-neutral-chip text-neutral-chip-text',
-  'bg-ink text-surface',
+  'bg-kind-mood text-surface',
 ];
 
 /** FNV-1a 32-bit hash of a string's UTF-16 code units (stable on every platform). */

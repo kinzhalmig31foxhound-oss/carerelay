@@ -107,7 +107,7 @@ export function InviteBlock({ ctx, circle }: InviteBlockProps) {
         <div
           role="group"
           aria-labelledby="more-new-code-heading"
-          className="flex flex-col gap-4 rounded-card border-2 border-primary bg-primary-soft/40 p-4 medium:p-5"
+          className="flex flex-col gap-4 rounded-card bg-surface p-5 outline outline-2 outline-primary/40 medium:p-6"
         >
           <h4 id="more-new-code-heading" className="text-small font-bold text-ink">
             {s.newCodeHeading}
@@ -178,7 +178,7 @@ export function InviteBlock({ ctx, circle }: InviteBlockProps) {
       {others.length > 0 && (
         <div className="flex flex-col gap-2">
           <h4 className="text-small font-bold text-ink">{s.activeHeading}</h4>
-          <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
+          <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[20px] bg-surface">
             {others.map((inv) => {
               const spoken = spellCode(inv.code);
               return (

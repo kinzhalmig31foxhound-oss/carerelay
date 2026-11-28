@@ -144,7 +144,7 @@ export function Composer({
       onSubmit={handleSubmit}
       noValidate
       aria-label={s.label}
-      className="flex flex-col gap-3 rounded-card bg-surface2 p-4"
+      className="flex flex-col gap-3 rounded-[28px] bg-surface p-3 shadow-[var(--shadow-floating)] outline outline-1 outline-line/60 transition-[outline-color,box-shadow] duration-300 focus-within:outline-2 focus-within:outline-primary"
     >
       <label htmlFor={`${id}-note`} className="sr-only">
         {s.label}
@@ -165,7 +165,7 @@ export function Composer({
         onFocus={(e) => {
           revealOnFocus(e.currentTarget);
         }}
-        className="max-h-[14rem] min-h-24 w-full resize-none overflow-y-auto rounded-input border border-line bg-surface px-3 py-3 text-body text-ink placeholder:text-ink2 hover:border-ink2 disabled:opacity-40"
+        className="max-h-[14rem] min-h-28 w-full resize-none overflow-y-auto rounded-[20px] bg-transparent px-3 pb-2 pt-3 text-[1.1875rem] leading-[1.5] text-ink placeholder:text-ink2 focus-visible:outline-none disabled:opacity-40"
       />
       <p className="sr-only" aria-live="polite" data-testid="composer-announcement">
         {announcement}
@@ -179,7 +179,7 @@ export function Composer({
           onClick={() => {
             setWhenOpen((o) => !o);
           }}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-chip border border-line bg-surface px-3 text-small text-ink hover:border-ink2"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-chip bg-surface2 px-3.5 text-small text-ink transition-colors hover:bg-primary-soft"
         >
           <Clock size={16} aria-hidden="true" className="shrink-0 text-ink2" />
           <span className="font-bold">{s.when}</span>
@@ -208,7 +208,7 @@ export function Composer({
       {whenOpen && (
         <div
           id={`${id}-when`}
-          className="flex flex-col gap-2 rounded-input bg-surface p-3 medium:flex-row medium:items-end"
+          className="flex flex-col gap-2 rounded-[20px] bg-surface2 p-3 medium:flex-row medium:items-end"
         >
           <div className="min-w-0 flex-1">
             <TextField

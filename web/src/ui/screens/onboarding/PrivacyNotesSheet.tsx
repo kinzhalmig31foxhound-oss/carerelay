@@ -33,7 +33,7 @@ export function PrivacyNotesSheet({ open, onClose }: { open: boolean; onClose: (
           ))}
         </div>
 
-        <div className="flex items-start gap-3 rounded-card border border-line p-4">
+        <div className="flex items-start gap-3 rounded-card bg-surface2 p-4">
           <Stethoscope size={22} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
           <div className="flex flex-col gap-1">
             <h3 className="text-body font-bold text-ink">{n.medicalHeading}</h3>

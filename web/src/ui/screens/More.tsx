@@ -51,7 +51,7 @@ export default function MoreScreen() {
             <li key={id}>
               <Link
                 to={{ hash: `#${id}` }}
-                className="inline-flex min-h-11 items-center rounded-chip border border-line bg-surface px-4 text-small font-semibold text-ink hover:border-primary hover:text-primary"
+                className="inline-flex min-h-11 items-center rounded-chip bg-surface2 px-4 text-small font-semibold text-ink transition-colors hover:bg-primary-soft hover:text-primary"
               >
                 {s.sections[id]}
               </Link>

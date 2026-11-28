@@ -206,7 +206,7 @@ function HandoffPanel({ ctx, cid }: { ctx: DataCtx; cid: string }) {
       <div
         role="group"
         aria-labelledby={ids.controls}
-        className="flex flex-col gap-4 rounded-card border border-line bg-surface p-4 medium:p-6"
+        className="cr-panel flex flex-col gap-4 medium:p-6"
       >
         <h2 id={ids.controls} className="sr-only">
           {s.make}
@@ -268,7 +268,7 @@ function HandoffPanel({ ctx, cid }: { ctx: DataCtx; cid: string }) {
         ) : (
           <article
             aria-labelledby={ids.output}
-            className="screen-enter flex flex-col gap-4 rounded-card border border-line bg-surface p-4 medium:p-6"
+            className="screen-enter flex flex-col gap-4 rounded-card bg-surface p-5 shadow-[var(--shadow-floating)] outline outline-1 outline-line/60 medium:p-7"
           >
             <header className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex min-w-0 flex-col gap-0.5">

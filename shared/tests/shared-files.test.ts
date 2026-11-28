@@ -200,24 +200,26 @@ describe("redaction rules.json regexes compile in JS", () => {
 
 describe("design-tokens.json (9.1-9.4)", () => {
   const t = readJson("design-tokens.json");
-  const NAMES = ["bg", "surface", "surface2", "line", "ink", "ink2", "primary", "onPrimary", "primarySoft", "cloud", "cloudSoft", "accent", "accentSoft", "danger", "dangerSoft", "neutralChip", "neutralChipText"];
-  it.each(["light", "dark"])("%s has all 9.1 colour tokens as #RRGGBB", (mode) => {
+  // 9.1 colour tokens plus `highlight` (decorative marigold), added in the 29 Nov redesign.
+  const NAMES = ["bg", "surface", "surface2", "line", "ink", "ink2", "primary", "onPrimary", "primarySoft", "cloud", "cloudSoft", "accent", "accentSoft", "danger", "dangerSoft", "neutralChip", "neutralChipText", "highlight"];
+  it.each(["light", "dark"])("%s has all colour tokens as #RRGGBB", (mode) => {
     expect(Object.keys(t.color[mode]).sort()).toEqual([...NAMES].sort());
     for (const v of Object.values(t.color[mode])) expect(v).toMatch(/^#[0-9A-F]{6}$/);
   });
-  it("spot-check guide values", () => {
-    expect(t.color.light.bg).toBe("#FBF8F4");
-    expect(t.color.dark.primary).toBe("#6CC0AD");
-    expect(t.color.dark.neutralChipText).toBe("#A9B1BE");
-    expect(t.kind.mood).toMatchObject({ light: "#7A5AA6", dark: "#C3A8EE" });
-    expect(t.kind.activity).toMatchObject({ light: "#3D7A3A", dark: "#8FCB8A" });
+  it("spot-check the 'Mulberry & Marigold' values (owner redesign, 29 Nov; docs/DESIGN.md)", () => {
+    expect(t.color.light.bg).toBe("#FBF9FC");
+    expect(t.color.light.primary).toBe("#6B2D6F");
+    expect(t.color.dark.primary).toBe("#E3A8E6");
+    expect(t.color.dark.neutralChipText).toBe("#BDB0C2");
+    expect(t.kind.mood).toMatchObject({ light: "#1F7373", dark: "#7FD3CF" });
+    expect(t.kind.activity).toMatchObject({ light: "#2F7A4A", dark: "#8FD19E" });
   });
   it("kinds, type roles, spacing, radius, motion", () => {
     expect(Object.keys(t.kind)).toEqual(["med", "symptom", "meal", "mood", "vitals", "activity", "note"]);
     expect(Object.keys(t.typography.web.roles)).toEqual(["display", "title", "section", "body", "small", "chip"]);
     expect(Object.keys(t.typography.android.roles)).toEqual(["display", "title", "section", "body", "small", "chip"]);
     expect(t.spacing.scale).toEqual([4, 8, 12, 16, 20, 24, 32, 40, 56]);
-    expect(t.radius).toEqual({ chip: 999, button: 12, input: 12, card: 16, sheet: 20 });
+    expect(t.radius).toEqual({ chip: 999, button: 999, input: 18, card: 24, sheet: 28 });
     expect(t.motion.screenTransition.web.durationMs).toBe(200);
     expect(t.motion.redFlagBanner.slideDownMs).toBe(240);
     expect(t.motion.button).toMatchObject({ pressScale: 0.98, pressMs: 90, disabledOpacity: 0.4 });

@@ -31,13 +31,12 @@ function NavItems({ variant }: { variant: 'tabs' | 'rail' }) {
           <NavLink to={to} end={end ?? false} className={navLinkClass(variant)}>
             {({ isActive }) => (
               <>
-                <span
-                  className={`cr-nav-indicator ${isActive ? 'bg-primary-soft' : ''}`}
-                  aria-hidden="true"
-                >
+                <span className="cr-nav-indicator" aria-hidden="true">
                   <Icon size={22} strokeWidth={isActive ? 2.4 : 2} />
                 </span>
-                <span className="text-chip font-semibold">{label}</span>
+                <span className={`text-chip ${isActive ? 'font-bold' : 'font-semibold'}`}>
+                  {label}
+                </span>
               </>
             )}
           </NavLink>
@@ -57,10 +56,10 @@ function Header() {
     .charAt(0);
   const online = session?.online ?? true;
   return (
-    <header className="cr-header bg-bg border-b border-line">
+    <header className="cr-header">
       <button
         type="button"
-        className="cr-touch inline-flex min-w-0 items-center gap-1 rounded-button px-2 text-section font-bold text-ink"
+        className="cr-touch -ml-2 inline-flex min-w-0 items-center gap-1.5 rounded-button px-2 text-section font-bold tracking-[-0.015em] text-ink transition-colors hover:bg-surface2"
         aria-label={`${circleName}, ${strings.shell.circleSwitcher.toLowerCase()}`}
         aria-haspopup="dialog"
         onClick={() => {
@@ -72,19 +71,19 @@ function Header() {
       </button>
       <div className="flex items-center gap-2">
         <span
-          className={`inline-flex items-center gap-1 rounded-chip px-2 py-1 text-chip font-semibold ${
-            online ? 'bg-primary-soft text-primary' : 'bg-neutral-chip text-neutral-chip-text'
+          className={`inline-flex items-center gap-1.5 rounded-chip px-2.5 py-1 text-chip font-semibold ${
+            online ? 'text-ink2' : 'bg-neutral-chip text-neutral-chip-text'
           }`}
         >
           <span
             aria-hidden="true"
-            className={`inline-block h-2 w-2 rounded-full ${online ? 'bg-primary' : 'bg-ink2'}`}
+            className={`inline-block h-2 w-2 rounded-full ${online ? 'bg-kind-activity shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-kind-activity)_22%,transparent)]' : 'bg-ink2'}`}
           />
           {online ? strings.app.shell.online : strings.app.shell.offline}
         </span>
         <Link
           to="/more"
-          className="cr-touch inline-flex items-center justify-center rounded-chip bg-surface2 font-bold text-ink"
+          className="cr-touch inline-flex items-center justify-center rounded-chip bg-primary font-bold text-on-primary shadow-[var(--shadow-press)]"
           aria-label={strings.shell.account}
         >
           <span aria-hidden="true">
@@ -160,11 +159,12 @@ function StartError() {
 function ShellBanners() {
   const session = useOptionalSession();
   if (!session) return null;
+  if (session.online && !session.circle?.demo) return null;
   return (
-    <>
+    <div className="flex flex-col gap-2 px-4 pt-1 medium:px-6 expanded:px-8 [&>*]:text-small [&>*]:py-2.5">
       {!session.online && <OfflineBanner />}
       {session.circle?.demo && <DemoBanner />}
-    </>
+    </div>
   );
 }
 
@@ -218,10 +218,7 @@ export function AppShell() {
       </a>
 
       {!isCompact && (
-        <nav
-          aria-label={strings.shell.primaryNav}
-          className="cr-rail bg-surface border-r border-line"
-        >
+        <nav aria-label={strings.shell.primaryNav} className="cr-rail">
           <NavItems variant="rail" />
         </nav>
       )}
@@ -235,10 +232,7 @@ export function AppShell() {
       </div>
 
       {isCompact && (
-        <nav
-          aria-label={strings.shell.primaryNav}
-          className="cr-tabbar bg-surface border-t border-line"
-        >
+        <nav aria-label={strings.shell.primaryNav} className="cr-tabbar">
           <NavItems variant="tabs" />
         </nav>
       )}

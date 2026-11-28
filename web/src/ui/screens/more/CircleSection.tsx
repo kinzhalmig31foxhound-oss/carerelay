@@ -14,7 +14,7 @@ const s = strings.app.more;
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-input bg-surface2 px-3 py-2">
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-input bg-surface px-4 py-2.5">
       <dt className="text-small text-ink2">{label}</dt>
       <dd className="min-w-0 break-words font-bold text-ink">{value}</dd>
     </div>

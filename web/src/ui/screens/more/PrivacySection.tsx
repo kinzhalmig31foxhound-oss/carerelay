@@ -209,7 +209,7 @@ function PrivateWords({ words }: { words: readonly string[] }) {
           {words.map((w) => (
             <li
               key={w}
-              className="inline-flex max-w-full items-center gap-1 rounded-chip border border-line bg-surface2 pl-3 text-small font-semibold text-ink"
+              className="inline-flex max-w-full items-center gap-1 rounded-chip bg-surface pl-3 text-small font-semibold text-ink"
             >
               <span className="min-w-0 break-words py-1">{w}</span>
               <button
@@ -245,7 +245,7 @@ function KeepOriginalSwitch() {
         onClick={() => {
           setKeepOriginal(!on);
         }}
-        className="flex min-h-11 w-full items-center justify-between gap-4 rounded-input border border-line bg-surface px-3 py-2 text-left hover:border-ink2"
+        className="flex min-h-12 w-full items-center justify-between gap-4 rounded-input bg-surface px-4 py-2.5 text-left transition-colors hover:bg-primary-soft"
       >
         <span className="font-bold text-ink">{s.keepOriginal.label}</span>
         <span

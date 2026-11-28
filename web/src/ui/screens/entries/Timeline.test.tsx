@@ -98,9 +98,9 @@ describe('Timeline (10.4, F2)', () => {
     await renderTimeline();
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual([
-      `Today· ${strings.components.day.count(2)}`,
-      `Yesterday· ${strings.components.day.count(1)}`,
-      `${dayLabel(older.occurredAt, new Date())}· ${strings.components.day.count(1)}`,
+      `Today, ${strings.components.day.count(2)}`,
+      `Yesterday, ${strings.components.day.count(1)}`,
+      `${dayLabel(older.occurredAt, new Date())}, ${strings.components.day.count(1)}`,
     ]);
     const today = screen.getByRole('region', { name: /^Today/ });
     expect(cardIds(today)).toEqual(['mine', 'leo-meal']);

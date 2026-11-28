@@ -139,7 +139,7 @@ function SheetPanel({
         ref={backdropRef}
         data-testid="sheet-backdrop"
         aria-hidden="true"
-        className="absolute inset-0 bg-[rgba(20,23,28,0.5)] animate-[cr-fade-in_200ms_linear_both]"
+        className="absolute inset-0 bg-[rgba(23,17,25,0.42)] backdrop-blur-[3px] animate-[cr-fade-in_200ms_linear_both]"
       />
       <div
         ref={panelRef}
@@ -152,13 +152,13 @@ function SheetPanel({
           'relative flex max-h-[92dvh] w-full flex-col bg-surface text-ink shadow-sheet',
           'rounded-t-sheet md:max-h-[85dvh] md:rounded-sheet',
           'pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]',
-          'animate-[cr-screen-in_240ms_var(--ease-standard)_both] motion-reduce:animate-[cr-fade-in_150ms_linear_both]',
+          'animate-[cr-rise_380ms_var(--ease-spring)_both] motion-reduce:animate-[cr-fade-in_150ms_linear_both]',
           'focus-visible:outline-offset-[-3px]',
           size === 'lg' ? 'md:max-w-2xl' : 'md:max-w-lg',
         )}
       >
         <div
-          className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-chip bg-line md:hidden"
+          className="mx-auto mt-3 h-1.5 w-11 shrink-0 rounded-chip bg-line md:hidden"
           aria-hidden="true"
         />
         <div className="flex items-start justify-between gap-3 px-5 pt-3 pb-2 md:px-6 md:pt-5">
@@ -194,7 +194,7 @@ function SheetPanel({
           {children}
         </div>
         {footer && (
-          <div className="flex flex-col gap-3 border-t border-line px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] *:w-full md:flex-row-reverse md:justify-start md:px-6 md:pb-5 md:*:w-auto">
+          <div className="flex flex-col gap-3 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-12px_24px_-18px_rgba(34,23,38,0.35)] *:w-full md:flex-row-reverse md:justify-start md:px-6 md:pb-5 md:*:w-auto">
             {footer}
           </div>
         )}

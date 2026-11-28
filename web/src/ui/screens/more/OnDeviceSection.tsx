@@ -42,7 +42,7 @@ export function OnDeviceSection() {
       ) : (
         <section
           aria-labelledby="more-ondevice-heading"
-          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4 medium:p-5"
+          className="flex flex-col gap-3 rounded-[20px] bg-surface p-4 medium:p-5"
         >
           <h2
             id="more-ondevice-heading"

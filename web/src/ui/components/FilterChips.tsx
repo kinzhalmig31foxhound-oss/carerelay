@@ -27,7 +27,7 @@ export function FilterChips({ value, onChange, className }: FilterChipsProps) {
       role="group"
       aria-label={strings.components.filters.label}
       className={cx(
-        '-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:thin] medium:flex-wrap medium:overflow-visible',
+        '-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden medium:flex-wrap medium:overflow-visible',
         className,
       )}
     >
@@ -44,10 +44,10 @@ export function FilterChips({ value, onChange, className }: FilterChipsProps) {
               onChange(filter);
             }}
             className={cx(
-              'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-chip border px-3.5 text-small font-semibold whitespace-nowrap',
+              'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-chip border px-4 text-small font-semibold whitespace-nowrap transition-[background-color,color,transform] duration-200 active:scale-[0.97]',
               pressed
-                ? 'border-primary bg-primary text-on-primary'
-                : 'border-line bg-surface2 text-ink hover:border-ink2',
+                ? 'border-primary bg-primary text-on-primary shadow-[var(--shadow-press)]'
+                : 'border-transparent bg-surface2 text-ink hover:bg-primary-soft',
             )}
           >
             <Icon size={16} aria-hidden="true" className="shrink-0" />

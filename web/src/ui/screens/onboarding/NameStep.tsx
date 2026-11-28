@@ -77,7 +77,7 @@ export function NameStep({
 
       {error && <Banner tone="danger">{error}</Banner>}
 
-      <div className="flex flex-col gap-5 rounded-card border border-line bg-surface p-5">
+      <div className="cr-panel flex flex-col gap-5">
         <TextField
           ref={displayNameRef}
           name="displayName"

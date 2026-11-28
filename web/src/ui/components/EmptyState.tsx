@@ -21,9 +21,9 @@ export function EmptyState({
 }: EmptyStateProps) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
-    <div className="flex flex-col items-center gap-3 rounded-card border border-dashed border-line bg-surface px-6 py-10 text-center">
+    <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
       <span
-        className="inline-flex size-14 items-center justify-center rounded-chip bg-primary-soft text-primary"
+        className="inline-flex size-16 items-center justify-center rounded-chip bg-primary-soft text-primary ring-8 ring-primary-soft/40"
         aria-hidden="true"
       >
         <Icon size={28} />

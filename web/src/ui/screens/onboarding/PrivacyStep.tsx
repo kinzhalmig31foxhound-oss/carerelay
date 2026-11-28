@@ -35,7 +35,7 @@ export function PrivacyStep({ headingRef, onContinue }: PrivacyStepProps) {
         <p className="text-body text-ink2">{t.intro}</p>
       </div>
 
-      <ul className="flex flex-col rounded-card border border-line bg-surface p-5">
+      <ul className="cr-panel flex flex-col">
         {ROWS.map(({ key, Icon, tone, title, body }, i) => (
           <li key={key} className={cx('relative flex gap-4', i < ROWS.length - 1 && 'pb-6')}>
             {i < ROWS.length - 1 && (

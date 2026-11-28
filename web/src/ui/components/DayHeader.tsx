@@ -17,12 +17,15 @@ export function DayHeader({ label, count, id, level = 2, className }: DayHeaderP
   return (
     <Heading
       id={id}
-      className={cx('flex items-baseline gap-2 pt-2 text-section font-bold text-ink', className)}
+      className={cx(
+        'flex items-baseline gap-2.5 pt-4 pb-1 text-section font-bold text-ink',
+        className,
+      )}
     >
       <span>{label}</span>
       {count !== undefined && (
         <span className="text-small font-normal text-ink2">
-          <span aria-hidden="true">· </span>
+          <span className="sr-only">, </span>
           {strings.components.day.count(count)}
         </span>
       )}

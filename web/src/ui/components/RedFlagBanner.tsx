@@ -47,7 +47,7 @@ export function RedFlagBanner({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-3 rounded-card border-2 border-danger bg-danger-soft p-4 text-ink shadow-sheet animate-[cr-screen-in_240ms_var(--ease-standard)_both] motion-reduce:animate-[cr-fade-in_150ms_linear_both]"
+      className="flex flex-col gap-3 rounded-card border-2 border-danger bg-danger-soft p-5 text-ink shadow-[var(--shadow-floating)] animate-[cr-screen-in_240ms_var(--ease-standard)_both] motion-reduce:animate-[cr-fade-in_150ms_linear_both]"
     >
       <div role="alert" className="flex items-start gap-3">
         <Siren size={28} aria-hidden="true" className="mt-0.5 shrink-0 text-danger" />

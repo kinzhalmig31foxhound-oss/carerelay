@@ -30,6 +30,7 @@
   --color-kind-mood: var(--cr-kind-mood);
   --color-kind-vitals: var(--cr-kind-vitals);
   --color-kind-activity: var(--cr-kind-activity);
+  --color-highlight: var(--cr-highlight);
 }
 
 @theme {
@@ -37,31 +38,43 @@
   --breakpoint-medium: 37.5rem;
   --breakpoint-expanded: 64rem;
 
-  /* 9.2 typography (rem everywhere; fluid sizes always include a rem term) */
-  --font-sans: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --text-display: clamp(1.875rem, 1.4rem + 2vw, 2.5rem);
-  --text-display--line-height: 1.15;
-  --text-title: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
-  --text-title--line-height: 1.25;
-  --text-section: 1.125rem;
-  --text-section--line-height: 1.35;
+  /* Typography (shared/design-tokens.json, 29 Nov redesign): one family, Atkinson Hyperlegible
+     Next, built for low vision - legibility is the brand. Weight and tracking carry hierarchy. */
+  --font-sans:
+    'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', system-ui, -apple-system,
+    'Segoe UI', Roboto, sans-serif;
+  --text-display: clamp(2.375rem, 1.6rem + 3.4vw, 3.5rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 760;
+  --text-title: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem);
+  --text-title--line-height: 1.08;
+  --text-title--letter-spacing: -0.025em;
+  --text-title--font-weight: 740;
+  --text-section: 1.1875rem;
+  --text-section--line-height: 1.3;
+  --text-section--letter-spacing: -0.01em;
   --text-body: 1.0625rem;
-  --text-body--line-height: 1.55;
+  --text-body--line-height: 1.6;
   --text-small: 0.875rem;
-  --text-small--line-height: 1.4;
+  --text-small--line-height: 1.45;
   --text-chip: 0.8125rem;
   --text-chip--line-height: 1;
 
-  /* 9.3 shape */
+  /* Shape: pill controls, soft panels, generous sheets. Entries themselves have no box. */
   --radius-chip: 999px;
-  --radius-button: 12px;
-  --radius-input: 12px;
-  --radius-card: 16px;
-  --radius-sheet: 20px;
-  --shadow-sheet: 0 8px 32px rgba(20, 23, 28, 0.18);
+  --radius-button: 999px;
+  --radius-input: 18px;
+  --radius-card: 24px;
+  --radius-sheet: 28px;
+  --shadow-sheet: 0 -10px 60px -12px rgba(23, 17, 25, 0.35);
+  --shadow-floating: 0 18px 50px -16px rgba(34, 23, 38, 0.3), 0 2px 6px rgba(34, 23, 38, 0.06);
+  --shadow-press:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 22px -10px rgba(107, 45, 111, 0.55);
 
-  /* 9.4 motion */
+  /* Motion: one standard curve, one spring-like curve for things that answer a tap. */
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @layer base {
@@ -77,6 +90,24 @@
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--color-primary-soft);
+    color: var(--color-ink);
   }
 
   img,
@@ -117,13 +148,17 @@
     justify-content: space-between;
     gap: 8px;
     padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+    /* Paper-coloured glass: content scrolls softly underneath, no hard border. */
+    background-color: color-mix(in oklab, var(--color-bg) 82%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    backdrop-filter: saturate(1.4) blur(14px);
   }
 
   .cr-main {
     flex: 1 1 0%;
     min-width: 0;
-    /* compact: leave room for the fixed 64px tab bar + bottom inset */
-    padding: 16px 16px calc(64px + env(safe-area-inset-bottom) + 16px);
+    /* compact: leave room for the floating 64px tab bar (12px above the bottom inset) */
+    padding: 12px 16px calc(64px + 12px + env(safe-area-inset-bottom) + 24px);
   }
 
   /* main is only a skip-link target; keyboard focus still shows the ring via :focus-visible */
@@ -156,19 +191,27 @@
     min-width: 0;
   }
 
+  /* Floating pill tab bar (compact). The active tab's marigold-and-mulberry indicator glides
+     between tabs (see .cr-nav-indicator transitions). */
   .cr-tabbar {
     position: fixed;
-    inset-inline: 0;
-    bottom: 0;
+    inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    bottom: calc(12px + env(safe-area-inset-bottom));
     z-index: 20;
-    padding-bottom: env(safe-area-inset-bottom);
-    padding-left: env(safe-area-inset-left);
-    padding-right: env(safe-area-inset-right);
+    max-width: 440px;
+    margin-inline: auto;
+    border-radius: var(--radius-chip);
+    background-color: color-mix(in oklab, var(--color-surface) 86%, transparent);
+    -webkit-backdrop-filter: saturate(1.5) blur(18px);
+    backdrop-filter: saturate(1.5) blur(18px);
+    box-shadow: var(--shadow-floating);
+    outline: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent);
   }
 
   .cr-tabbar-list {
     display: flex;
     height: 64px;
+    padding-inline: 6px;
   }
 
   .cr-rail {
@@ -218,6 +261,76 @@
     width: 56px;
     height: 32px;
     border-radius: var(--radius-chip);
+    transition:
+      background-color 260ms var(--ease-spring),
+      transform 260ms var(--ease-spring);
+  }
+
+  .cr-nav-link[aria-current='page'] .cr-nav-indicator {
+    background-color: var(--color-primary-soft);
+    transform: translateY(-1px) scale(1.04);
+  }
+
+  .cr-nav-link--tab {
+    gap: 2px;
+  }
+
+  /* ---------- soft panel: the one container style (composer, controls, status) ---------- */
+  .cr-panel {
+    border-radius: var(--radius-card);
+    background-color: var(--color-surface2);
+    padding: 20px;
+  }
+
+  /* ---------- the relay thread: entries hang on one continuous line ---------- */
+  .cr-thread {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cr-thread::before {
+    content: '';
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    left: 11px;
+    width: 2px;
+    border-radius: 2px;
+    background: linear-gradient(to bottom, var(--color-line), var(--color-line) 85%, transparent);
+  }
+
+  .cr-thread-item {
+    position: relative;
+    padding-left: 30px;
+  }
+
+  .cr-thread-node {
+    position: absolute;
+    left: 4px;
+    top: 19px;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background-color: var(--color-bg);
+    border: 2px solid currentColor;
+  }
+
+  .cr-thread-node::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border-radius: 999px;
+    background-color: currentColor;
+  }
+
+  .cr-thread-item--latest .cr-thread-node {
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-highlight) 32%, transparent);
+    animation: cr-node-glow 1600ms var(--ease-standard) 1 both;
+  }
+
+  .cr-entry-new {
+    animation: cr-rise 520ms var(--ease-spring) both;
   }
 
   /* full-screen routes outside the shell (onboarding, join, route error) */
@@ -273,6 +386,72 @@
   .screen-enter {
     animation: cr-screen-in 200ms var(--ease-standard) both;
   }
+
+  /* Rail (medium/expanded): no box, just the column of destinations. */
+  .cr-rail {
+    background: transparent;
+  }
+}
+
+@keyframes cr-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cr-node-glow {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-highlight) 70%, transparent);
+  }
+  60% {
+    box-shadow: 0 0 0 10px color-mix(in oklab, var(--color-highlight) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-highlight) 32%, transparent);
+  }
+}
+
+@keyframes cr-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes cr-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cr-travel {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
 }
 
 @keyframes cr-screen-in {
@@ -297,8 +476,23 @@
 
 /* 9.4 reduced motion: replace movement with 150 ms opacity fades */
 @media (prefers-reduced-motion: reduce) {
-  .screen-enter {
+  .screen-enter,
+  .cr-entry-new {
     animation: cr-fade-in 150ms linear both;
+  }
+
+  .cr-thread-item--latest .cr-thread-node,
+  .cr-hero-anim,
+  .cr-hero-anim * {
+    animation: none !important;
+  }
+
+  .cr-hero-anim .cr-hero-path {
+    stroke-dashoffset: 0 !important;
+  }
+
+  .cr-hero-anim .cr-hero-baton {
+    display: none;
   }
 
   *,

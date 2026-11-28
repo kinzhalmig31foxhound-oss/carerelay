@@ -53,10 +53,7 @@ export function ModelStatusCard({
   const meanwhile = privacyMode === 'private' ? s.meanwhilePrivate : s.meanwhileSmart;
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex flex-col gap-4 rounded-card border border-line bg-surface p-4 medium:p-5"
-    >
+    <section aria-labelledby={headingId} className="cr-panel flex flex-col gap-4 medium:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Heading id={headingId} className="flex items-center gap-2 text-section font-bold text-ink">
           <Lock size={20} aria-hidden="true" className="shrink-0 text-primary" />
@@ -114,7 +111,7 @@ export function ModelStatusCard({
             aria-valuemax={100}
             aria-valuenow={progress}
             aria-valuetext={`${progress}%`}
-            className="h-3 w-full overflow-hidden rounded-chip bg-surface2 outline outline-1 outline-line"
+            className="h-3 w-full overflow-hidden rounded-chip bg-surface outline outline-1 outline-line"
           >
             <div
               className="h-full rounded-chip bg-primary transition-[width] duration-300 ease-out"

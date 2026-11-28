@@ -40,18 +40,18 @@ export function WelcomeStep({
   }
 
   return (
-    <div className="flex flex-col items-center gap-6 text-center">
-      <WelcomeIllustration className="h-auto w-full max-w-[16rem] medium:max-w-[20rem]" />
+    <div className="flex flex-col gap-7 pt-2 text-left">
+      <WelcomeIllustration className="-mx-2 h-auto w-[calc(100%+1rem)] max-w-[30rem] self-center" />
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="text-display font-bold text-balance text-ink focus-visible:outline-offset-4"
+          className="max-w-[15ch] text-display text-ink focus-visible:outline-offset-4"
         >
           {s.title}
         </h1>
-        <p className="mx-auto max-w-prose text-body text-ink2">{s.body}</p>
+        <p className="max-w-[34ch] text-[1.1875rem] leading-[1.55] text-ink2">{s.body}</p>
       </div>
 
       {error && (
@@ -60,7 +60,7 @@ export function WelcomeStep({
         </Banner>
       )}
 
-      <div className="flex w-full flex-col gap-3 medium:flex-row medium:justify-center">
+      <div className="flex w-full flex-col gap-3 medium:flex-row">
         <Button
           fullWidth
           className="medium:w-auto"

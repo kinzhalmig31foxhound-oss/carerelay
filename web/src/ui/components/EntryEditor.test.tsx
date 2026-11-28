@@ -142,7 +142,7 @@ describe('EntryEditor (10.3, F1 step 6)', () => {
     expect(within(dialog).queryByRole('button', { name: s.delete })).toBeNull();
     expect(within(dialog).getByLabelText(s.text)).toHaveValue(XSS);
     expect(dialog.querySelector('img')).toBeNull();
-    await user.click(within(dialog).getByRole('button', { name: /Google Cloud · names hidden/ }));
+    await user.click(within(dialog).getByRole('button', { name: /Google Cloud, names hidden/ }));
     expect(onSourceClick).toHaveBeenCalledTimes(1);
   });
 

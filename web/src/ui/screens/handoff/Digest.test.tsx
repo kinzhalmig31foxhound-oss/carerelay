@@ -225,7 +225,7 @@ describe('Weekly digest screen (10.6, F9)', () => {
     const item = within(history).getByRole('listitem');
     expect(within(item).getByText(s.partial)).toBeInTheDocument();
     expect(within(item).getByText(strings.components.source.on_device)).toBeInTheDocument();
-    expect(within(item).getByText(/^by Maya · /)).toBeInTheDocument();
+    expect(within(item).getByText(/^by Maya, /)).toBeInTheDocument();
     expect(within(item).getByText('Old question?')).not.toBeVisible();
     await user.click(within(item).getByRole('button', { expanded: false }));
     expect(within(item).getByText('Old question?')).toBeVisible();

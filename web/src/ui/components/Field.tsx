@@ -14,8 +14,8 @@ interface FieldFrameProps {
 }
 
 const CONTROL =
-  'w-full rounded-input border border-line bg-surface px-3 py-2.5 text-body text-ink placeholder:text-ink2 ' +
-  'hover:border-ink2 aria-invalid:border-2 aria-invalid:border-danger';
+  'w-full rounded-input border border-line bg-surface px-4 py-3 text-body text-ink placeholder:text-ink2 transition-colors ' +
+  'hover:border-ink2 focus:border-primary aria-invalid:border-2 aria-invalid:border-danger';
 
 function useFieldIds(id: string | undefined) {
   const auto = useId();

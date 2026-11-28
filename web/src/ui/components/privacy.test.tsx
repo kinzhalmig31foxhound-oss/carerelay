@@ -28,7 +28,7 @@ describe('PrivacySheet (F6)', () => {
       />,
     );
     const dialog = screen.getByRole('dialog', { name: p.title });
-    expect(within(dialog).getByText('Google Cloud · names hidden')).toBeInTheDocument();
+    expect(within(dialog).getByText('Google Cloud, names hidden')).toBeInTheDocument();
     expect(within(dialog).getByText(p.where.cloud)).toBeInTheDocument();
     expect(within(dialog).getByText('gemini-3.5-flash-lite')).toBeInTheDocument();
     const region = within(dialog).getByRole('region', { name: p.sentRegion });

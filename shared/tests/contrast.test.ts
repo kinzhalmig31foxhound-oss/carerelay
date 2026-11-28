@@ -47,8 +47,11 @@ const UI_PAIRS: Pair[] = [
   ...Object.keys(t.kind).flatMap((k) => on(`kind.${k}`, SURFACES, "kind icon")),
 ];
 
-/** Not checked: `line` is only for decorative dividers / card outlines (SC 1.4.11 does not apply). */
-const EXCLUDED = ["line"];
+/**
+ * Not checked: `line` is only for decorative dividers and the relay thread, `highlight` only for
+ * decorative marigold accents (never text, never the only signal), so SC 1.4.11 does not apply.
+ */
+const EXCLUDED = ["line", "highlight"];
 
 function color(mode: Mode, name: string): string {
   const v = name.startsWith("kind.") ? t.kind[name.slice(5)]?.[mode] : t.color[mode][name];

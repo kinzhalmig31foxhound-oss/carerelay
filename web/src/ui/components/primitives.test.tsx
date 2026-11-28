@@ -66,7 +66,7 @@ describe('Button', () => {
 describe('SourceChip (F6 variants: icon + text, never colour only)', () => {
   const cases: [ChipSource, string][] = [
     ['on_device', 'On this device'],
-    ['cloud', 'Google Cloud · names hidden'],
+    ['cloud', 'Google Cloud, names hidden'],
     ['none', 'No AI'],
     ['seed', 'Demo data'],
     ['offline', 'Offline'],
@@ -91,7 +91,7 @@ describe('SourceChip (F6 variants: icon + text, never colour only)', () => {
     const onClick = vi.fn();
     render(<SourceChip source="cloud" onClick={onClick} />);
     const button = screen.getByRole('button', {
-      name: 'Google Cloud · names hidden. Where was this made?',
+      name: 'Google Cloud, names hidden. Where was this made?',
     });
     expect(button).toHaveAttribute('aria-haspopup', 'dialog');
     expect(button).toHaveClass('min-h-11');

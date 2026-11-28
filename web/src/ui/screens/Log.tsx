@@ -29,7 +29,7 @@ const t = strings.app.log;
 const TODAY_LIMIT = 5;
 
 const quickAction =
-  'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-button border border-primary bg-surface px-4 py-2 text-body font-bold text-primary hover:bg-primary-soft';
+  'group inline-flex min-h-14 w-full items-center gap-3 rounded-[22px] bg-surface2 px-4 py-3 text-body font-bold text-ink transition-[background-color,transform] duration-200 hover:bg-primary-soft active:scale-[0.99] [&>svg]:text-primary';
 
 interface RedFlagState {
   matched: string[];
@@ -134,7 +134,7 @@ export default function LogScreen() {
   if (listLoading) {
     todayBody = <EntrySkeleton label={strings.app.timeline.loading} />;
   } else if (todayShown.length > 0) {
-    todayBody = <EntryList entries={todayShown} members={members} host={host} />;
+    todayBody = <EntryList entries={todayShown} members={members} host={host} highlightFirst />;
   } else if (!busy) {
     todayBody = (
       <EmptyState
@@ -152,7 +152,7 @@ export default function LogScreen() {
             onClick={() => {
               applyExample(example);
             }}
-            className="inline-flex min-h-11 max-w-full items-center rounded-chip border border-line bg-surface2 px-4 py-2 text-left text-small text-ink hover:border-ink2 disabled:opacity-40"
+            className="inline-flex min-h-11 max-w-full items-center rounded-chip bg-surface2 px-4 py-2 text-left text-small text-ink transition-colors hover:bg-primary-soft disabled:opacity-40"
           >
             {example}
           </button>

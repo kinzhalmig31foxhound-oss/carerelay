@@ -181,11 +181,7 @@ function JoinFlow({ paramCode }: { paramCode: string }) {
           {error && <Banner tone="danger">{error}</Banner>}
 
           {preview ? (
-            <form
-              noValidate
-              onSubmit={onJoin}
-              className="flex flex-col gap-5 rounded-card border border-line bg-surface p-5"
-            >
+            <form noValidate onSubmit={onJoin} className="cr-panel flex flex-col gap-5">
               <div className="flex items-start gap-3">
                 <span
                   aria-hidden="true"
@@ -247,11 +243,7 @@ function JoinFlow({ paramCode }: { paramCode: string }) {
               <StatusLine text={status} />
             </form>
           ) : (
-            <form
-              noValidate
-              onSubmit={onFind}
-              className="flex flex-col gap-5 rounded-card border border-line bg-surface p-5"
-            >
+            <form noValidate onSubmit={onFind} className="cr-panel flex flex-col gap-5">
               <p className="text-body text-ink">{s.intro}</p>
               <TextField
                 ref={codeRef}

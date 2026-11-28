@@ -81,7 +81,7 @@ export function LedgerSection() {
           <p className="text-body font-bold text-ink">
             {s.summary(records.length, formatCount(totalChars), formatCount(totalHidden))}
           </p>
-          <div className="overflow-hidden rounded-card border border-line">
+          <div className="overflow-hidden rounded-[20px] bg-surface">
             <div
               aria-hidden="true"
               className="hidden grid-cols-[1.4fr_1.2fr_1fr_1fr_1.4fr] gap-x-4 border-b border-line bg-surface2 px-4 py-2 text-chip font-semibold text-ink2 medium:grid"

@@ -61,7 +61,7 @@ export function Banner({
   return (
     <div
       role={liveRole}
-      className={cx('flex items-start gap-3 rounded-card px-4 py-3 text-body', t.box, className)}
+      className={cx('flex items-start gap-3 rounded-[20px] px-4 py-3 text-body', t.box, className)}
     >
       <Icon size={22} aria-hidden="true" className={cx('mt-0.5 shrink-0', t.icon)} />
       <div className="flex min-w-0 flex-1 flex-col gap-2">

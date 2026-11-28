@@ -41,7 +41,7 @@ export function HistoryItem({
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
-    <li className="rounded-card border border-line bg-surface">
+    <li className="rounded-[22px] bg-surface2 transition-colors hover:bg-primary-soft/60">
       <div className="flex flex-col gap-1 p-1.5 medium:flex-row medium:items-center medium:gap-2 medium:pr-3">
         <h3 className="m-0 min-w-0 flex-1 text-body">
           <button

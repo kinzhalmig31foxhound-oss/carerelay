@@ -84,7 +84,7 @@ describe('EntryCard (10.3)', () => {
     expect(screen.getByText(e.redFlag).querySelector('svg')).not.toBeNull();
     expect(screen.getByText(e.edited).querySelector('svg')).not.toBeNull();
     expect(screen.getByTestId('entry-pending')).toHaveTextContent(e.pending);
-    expect(screen.getByText('Google Cloud · names hidden')).toBeInTheDocument();
+    expect(screen.getByText('Google Cloud, names hidden')).toBeInTheDocument();
     expect(container.querySelector('[data-source="cloud"] svg')).not.toBeNull();
   });
 

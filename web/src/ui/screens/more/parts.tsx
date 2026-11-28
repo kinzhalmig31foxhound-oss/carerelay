@@ -31,10 +31,7 @@ export function SettingsSection({
     <section
       id={id}
       aria-labelledby={headingId}
-      className={cx(
-        'flex min-w-0 flex-col gap-5 rounded-card border border-line bg-surface p-4 medium:p-6',
-        ANCHOR_OFFSET,
-      )}
+      className={cx('cr-panel flex min-w-0 flex-col gap-5 medium:p-7', ANCHOR_OFFSET)}
     >
       <div className="flex items-start gap-3">
         <span
