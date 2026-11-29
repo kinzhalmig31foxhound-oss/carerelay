@@ -124,8 +124,8 @@ be whole numbers from 1 to 8,192. Anything else falls back to the built-in defau
 `firebase/firebase.json` sets HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`,
 `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `X-Frame-Options: DENY`, and a Content Security
 Policy in report-only mode. The Hosting emulator does not send custom headers, so
-`firebase/tests/check-headers.mjs` must be run against the live site after the first deploy. It has
-not been run yet.
+`firebase/tests/check-headers.mjs` must be run against the live site after each deploy. Last run:
+30 Nov 2026 on https://carerelay-hybrid-38729.web.app, 8 of 8 paths OK.
 
 ## Known limitations
 
@@ -159,7 +159,10 @@ These are open or accepted. None is hidden by the UI.
 7. **App Check for Firestore is not enforced yet.** Enforcement for Cloud Firestore was planned as a
    later step (OWNER_CONSOLE_STEPS.md, B4) and is not confirmed. The security rules are the main
    control for data.
-8. **CSP is report-only** and its `frame-src` still has a `PROJECT` placeholder (review item L9).
+8. **CSP is report-only.** Its `frame-src` now names the real project. No violation was logged in the
+   30 Nov live test (welcome site, demo, cloud note, digest). It stays report-only until it is tested
+   on every path (Gemini Nano in Chrome, Safari, Firefox), because an enforced policy that misses a
+   reCAPTCHA or Firebase host would break the app for judges.
 9. **No replay protection.** Limited-use App Check tokens were cut; the app uses normal session
    tokens.
 10. **Client-side only checks.** The 5-circle limit and "the last owner cannot leave" are enforced in
