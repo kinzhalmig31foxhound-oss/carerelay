@@ -100,7 +100,8 @@ Without the emulators, these files are skipped inside `npx vitest run`.
 
 - **Handoff and digest on the device.** Notes ran on Gemini Nano (see the table above); handoff and
   digest on the device were not tried. On-device output quality was looked at on two notes only.
-- **CI on GitHub.** Runs only after the push.
+- ~~CI on GitHub~~ Green on 29 Nov 2026 after the push (shared, web, Firestore rules on emulators,
+  gitleaks over the full history, CodeQL): https://github.com/kinzhalmig31foxhound-oss/carerelay/actions
 - **iPhone Safari.** Not recorded as checked.
 - **Two real devices in one circle on a real project** (invite, join, sync, offline, leave). Covered
   by emulator tests, but the hand check on a real project is in [MANUAL_TEST.md](MANUAL_TEST.md).
