@@ -10,6 +10,7 @@ build/
 .env*
 !.env.example
 !web/.env.emulator
+!web/.env.release
 *.keystore
 *.jks
 *.p12

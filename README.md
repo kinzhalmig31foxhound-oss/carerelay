@@ -271,6 +271,8 @@ to run on the free Spark plan.
    project and key for local work.
 7. Put your web app's public config into `web/src/firebase-config.ts` (the `dev` or `prod` entry).
    Copy `web/.env.example` to `web/.env.local` and set `VITE_RECAPTCHA_KEY` to your site key.
+   The judges' build uses `web/.env.release` instead (`npm run build:release` in `web/`): prod
+   project, its public reCAPTCHA site key and the site URL for share previews.
 8. Deploy the rules and indexes from `firebase/`:
 
    ```powershell

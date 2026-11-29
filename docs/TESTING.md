@@ -105,7 +105,8 @@ Without the emulators, these files are skipped inside `npx vitest run`.
 - **iPhone Safari.** Not recorded as checked.
 - **Two real devices in one circle on a real project** (invite, join, sync, offline, leave). Covered
   by emulator tests, but the hand check on a real project is in [MANUAL_TEST.md](MANUAL_TEST.md).
-- **Per-user AI rate limit change** (OWNER_CONSOLE_STEPS.md, C2). Not confirmed.
+- ~~Per-user AI rate limit change~~ Done 29 Nov on prod: 20 per minute per user in all 44 regions,
+  read back from the Service Usage API (DECISIONS.md).
 
 ## Firestore rules tests in detail
 

@@ -133,3 +133,11 @@ condition = "AND"
 paths = ['''(?:^|[/\\])docs[/\\]security[/\\]REVIEW-P1\.md$''']
 regexTarget = "line"
 regexes = ['''- Service-account JSON: `"type": "service_account"`, `private_key_id`, and file name\.''']
+
+[[allowlists]]
+description = "reCAPTCHA Enterprise SITE key (public by design: it ships in the page and is bound to web.app/firebaseapp.com) - web/.env.release, VITE_RECAPTCHA_KEY=<site key> match only. Secret keys and debug tokens are still reported."
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(?:^|[/\\])web[/\\]\.env\.release$''']
+regexTarget = "match"
+regexes = ['''^VITE_RECAPTCHA_KEY=6L[\w-]{38}$''']
