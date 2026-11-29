@@ -11,9 +11,9 @@ the user has seen the exact text that will be sent.
 > **Not a medical device. Not medical advice.** AI can make mistakes. Check with a clinician or
 > pharmacist. In an emergency, call your local emergency number.
 
-- Live app: TODO (final judges URL, added after the owner's deploy)
+- Live app: https://carerelay-hybrid-38729.web.app
 - Demo video: TODO (YouTube URL)
-- Source code: TODO (GitHub URL, added after the owner's push)
+- Source code: https://github.com/kinzhalmig31foxhound-oss/carerelay
 - Two-minute tour for judges: [docs/JUDGES.md](docs/JUDGES.md)
 
 Built for Google #BuildHybridAI 2026. Platform: web.
@@ -163,7 +163,7 @@ Firebase products used:
 | Authentication (anonymous) | No sign-up; each browser gets an anonymous account |
 | Cloud Firestore + security rules | Circles, members, invites, entries, handoffs, digests; offline cache |
 | Remote Config | Model names, prompts and token limits, with the same defaults built in |
-| Hosting | Planned host for the judges' site (TODO: confirm after the owner's deploy) |
+| Hosting | Serves the judges' site at https://carerelay-hybrid-38729.web.app |
 
 The JavaScript loaded before the first screen is about 75 KB gzip (74.6 KB measured on 28 Nov 2026).
 The Firebase SDK loads after the first render.
@@ -189,7 +189,7 @@ project `demo-carerelay`, the local Auth and Firestore emulators, and a clearly 
 1. Clone and install the web app:
 
    ```powershell
-   git clone TODO-repo-url carerelay
+   git clone https://github.com/kinzhalmig31foxhound-oss/carerelay.git carerelay
    cd carerelay/web
    npm.cmd ci
    cd ..

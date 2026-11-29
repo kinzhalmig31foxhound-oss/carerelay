@@ -4,7 +4,7 @@ For the owner, before submitting. Test the live app on a **laptop** (Chrome) and
 steps need a **second browser**: a Chrome Incognito window or another browser on the laptop counts as
 a separate person, because each browser profile gets its own anonymous account.
 
-Live app: TODO (final judges URL)
+Live app: https://carerelay-hybrid-38729.web.app
 
 Rules while testing:
 

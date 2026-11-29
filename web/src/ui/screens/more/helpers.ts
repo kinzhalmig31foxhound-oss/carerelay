@@ -8,7 +8,7 @@ import { DEFAULT_LOCALE, normalizeName } from '../../components';
 export const APP_VERSION = '1.0.0';
 
 /** Public source repository. Empty until the repo is public: the About link is hidden. */
-export const REPO_URL: string = '';
+export const REPO_URL: string = 'https://github.com/kinzhalmig31foxhound-oss/carerelay';
 
 /** Section anchors: /more#ledger scrolls to and focuses that section's heading. */
 export const SECTION_IDS = ['circle', 'privacy', 'ondevice', 'ledger', 'about'] as const;

@@ -315,8 +315,11 @@ describe('More > About and page structure', () => {
     expect(within(about).getByText(strings.components.disclaimer)).toBeInTheDocument();
     expect(within(about).getByText(new RegExp(m.about.licence))).toBeInTheDocument();
     expect(within(about).getByText(new RegExp(m.about.builtWith))).toBeInTheDocument();
-    // No repo link until the repository is public.
-    expect(within(about).queryByRole('link', { name: m.about.repo })).not.toBeInTheDocument();
+    // The public repository, opened in a new tab without access to this page.
+    const repo = within(about).getByRole('link', { name: m.about.repo });
+    expect(repo).toHaveAttribute('href', 'https://github.com/kinzhalmig31foxhound-oss/carerelay');
+    expect(repo).toHaveAttribute('target', '_blank');
+    expect(repo).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('has an anchor per section and an in-page nav', async () => {

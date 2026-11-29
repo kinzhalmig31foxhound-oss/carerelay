@@ -1,7 +1,7 @@
 # CareRelay — build status
 
 _Updated after every finished task. If a session stops, the next one starts with:_
-"Read docs/STATUS.md and docs/MASTER_GUIDE.txt, then continue."
+"Read docs/STATUS.md and docs/MASTER_GUIDE.txt (local only, not in the public repo), then continue."
 
 **Deadline:** Tue 1 Dec 2026, 03:00 AM PKT · **Internal target:** Mon 30 Nov, 9:00 PM PKT · **Feature freeze:** Sun 29 Nov, 6:00 PM PKT
 **Owner policies:** NO CUTS (every P0/P1/P2 built properly). NEVER anything paid, for any purpose, without the owner's explicit permission. Never deploy/push without the owner's chat command.

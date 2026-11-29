@@ -1,6 +1,6 @@
 # CareRelay: two-minute tour for judges
 
-Live app: TODO (final judges URL)
+Live app: https://carerelay-hybrid-38729.web.app
 
 No sign-up and no credentials. The app signs you in anonymously in the background. All demo data is
 fictional. Use Chrome. A laptop shows the most; a phone works too.

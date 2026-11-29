@@ -49,3 +49,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# The hackathon guide holds personal context: kept on this laptop only, never pushed.
+docs/MASTER_GUIDE.*

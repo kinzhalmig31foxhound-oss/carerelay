@@ -1,6 +1,6 @@
 # CareRelay - Devpost submission text
 
-Status: DRAFT, ready to paste once the TODO links are filled in. Structure follows MASTER_GUIDE 16.4.
+Status: ready to paste. Still to add: the YouTube link and the thumbnail file. Structure follows MASTER_GUIDE 16.4.
 Every fact comes from the code, `docs/TESTING.md`, `docs/DECISIONS.md`, `docs/STATUS.md` or the
 sourced numbers in guide section 3.1. There is no `docs/TEST_REPORT.md` and no `docs/BENCHMARK.md`:
 the benchmark page (F13) was cut, so no benchmark numbers may be claimed. No feature or number may be
@@ -100,7 +100,7 @@ CareRelay is not a medical device and does not give medical advice.
 - **Cloud Firestore** with an offline cache, and security rules backed by 618 emulator tests.
 - **Remote Config** for model names, prompts and token limits, with the same values built in and a
   guard that rejects image, audio, Live and billing-only models.
-- **Firebase Hosting** for the judges' site. TODO: confirm after the owner's deploy.
+- **Firebase Hosting** for the judges' site (https://carerelay-hybrid-38729.web.app).
 - A platform-neutral `shared/` folder holds the prompts, schemas, redaction rules, red-flag phrases,
   demo seed and test vectors, with its own 363 tests.
 - Built with Claude Code. Specialised agents (AI engine, Firebase rules, web, security review, docs)
@@ -207,8 +207,8 @@ Before pasting, confirm each remaining tag matches what actually ships.
 
 ## Links
 
-- Hosted URL: TODO (after owner-commanded deploy)
-- GitHub repo: TODO (after owner-commanded push)
+- Hosted URL: https://carerelay-hybrid-38729.web.app
+- GitHub repo: https://github.com/kinzhalmig31foxhound-oss/carerelay
 - YouTube video: TODO (owner uploads as Public, title "CareRelay -- #BuildHybridAI 2026")
 
 ## Thumbnail
@@ -224,7 +224,7 @@ Before pasting, confirm each remaining tag matches what actually ships.
 
 No credentials needed. Paste this (it is the short form of `docs/JUDGES.md`):
 
-1. Open the hosted URL (TODO) in Chrome. Click **Try the demo circle**. No sign-up; all data is
+1. Open https://carerelay-hybrid-38729.web.app in Chrome. Click **Try the demo circle**. No sign-up; all data is
    fictional.
 2. On Log, save: `Maya gave Grandpa Joe 2 BP tablets at 9. Call the clinic (555) 010-4477 if he feels
    dizzy.` If the consent sheet opens, check that names and the number are placeholders, then click

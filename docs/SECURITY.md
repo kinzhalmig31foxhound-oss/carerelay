@@ -4,7 +4,7 @@ This page summarizes how CareRelay protects care notes, what was tested, and wha
 is based on the code, `firebase/firestore.rules`, the review reports in `docs/security/`, and the
 decision log in `docs/DECISIONS.md`.
 
-To report a problem, open an issue in the GitHub repo (TODO: repo URL). Never post secrets, tokens or
+To report a problem, open an issue in the GitHub repo (https://github.com/kinzhalmig31foxhound-oss/carerelay/issues). Never post secrets, tokens or
 real personal data in an issue.
 
 ## Threat model summary

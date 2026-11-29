@@ -18,7 +18,7 @@ narration below word for word.
 
 ## Before you press record
 
-1. Open the live app (TODO: final judges URL) in the clean profile.
+1. Open the live app (https://carerelay-hybrid-38729.web.app) in the clean profile.
 2. If a demo circle already exists, delete it (More > Circle > Delete circle) and reload, so the
    welcome screen shows.
 3. More > AI privacy: **Smart**, **Ask every time**. Privacy Ledger: **Clear ledger**.
@@ -39,7 +39,7 @@ narration below word for word.
 | 1:35-1:55 | Back on Log, open **Weekly digest**, click **Make digest**, accept the consent sheet. Show the summary, patterns and questions for the doctor. | "Once a week, the digest finds patterns and drafts neutral questions for the doctor visit. It is not medical advice." |
 | 1:55-2:15 | More > AI privacy: choose **Private only**. Back on Log, type note 2 and save. No consent sheet. The entry shows **No AI**, and the **Possible emergency** banner appears with the emergency numbers and the 5-second countdown. | "Prefer no cloud at all? Private only mode never uses it. This note is saved as a plain note. And emergency words always raise this banner, with no AI involved." |
 | 2:15-2:35 | More > Privacy Ledger: rows for the note, the handoff and the digest (counts and model, no text). Then More > On-device AI: the card says this device can't run private AI. | "The Privacy Ledger lists every cloud request, with counts, never text. With Gemini Nano in Chrome, notes are organized on the device. That path is built and unit-tested, but not yet run on real hardware." |
-| 2:35-2:48 | End card: "CareRelay", the live URL (TODO), the repo URL (TODO), and the line "Firebase AI Logic · App Check · Firestore · Remote Config · free tiers only". | "Built on Firebase AI Logic, App Check, Firestore and Remote Config, all on free tiers. CareRelay. Private care notes your family can share." |
+| 2:35-2:48 | End card: "CareRelay", the live URL (carerelay-hybrid-38729.web.app), the repo URL (github.com/kinzhalmig31foxhound-oss/carerelay), and the line "Firebase AI Logic · App Check · Firestore · Remote Config · free tiers only". | "Built on Firebase AI Logic, App Check, Firestore and Remote Config, all on free tiers. CareRelay. Private care notes your family can share." |
 
 Word count of the narration: about 260 words, which fits 2:48 at a calm pace with pauses for the
 on-screen actions.
