@@ -93,7 +93,20 @@ describe('redaction details', () => {
       ...ctx,
       memberNames: ['Dr. (Ali)'],
     });
-    expect(r.text).toBe('[PERSON_2] came; Dr  (Ali) did not');
+    // The full name matches only literally ("Dr  (Ali)" has no dot). Since 30 Nov (M4) the word
+    // "Ali" of that member name is hidden on its own too, with the same token.
+    expect(r.text).toBe('[PERSON_2] came; Dr  ([PERSON_2]) did not');
+    expect(r.mapping['[PERSON_2]']).toBe('Dr. (Ali)');
+  });
+
+  it('M4: a name part shares its person token and never hides family words', () => {
+    const r = redact('Joe slept. Grandpa Joe ate. Grandpa is fine', {
+      ...ctx,
+      recipientAlias: 'Grandpa Joe',
+    });
+    expect(r.text).toBe('[PERSON_1] slept. [PERSON_1] ate. Grandpa is fine');
+    expect(r.mapping['[PERSON_1]']).toBe('Grandpa Joe');
+    expect(restore('[PERSON_1] rested', r.mapping)).toBe('Grandpa Joe rested');
   });
 
   it('a private word equal to a person name keeps the PERSON token', () => {

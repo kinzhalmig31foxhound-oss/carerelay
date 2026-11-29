@@ -39,7 +39,7 @@ export function ConsentSheet({
       open={open && request !== null}
       onClose={onClose}
       title={s.title}
-      description={s.intro}
+      description={s.intro[request?.feature ?? 'structure']}
       size="lg"
       footer={
         <>

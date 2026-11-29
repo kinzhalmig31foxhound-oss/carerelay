@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRightLeft, CalendarRange, ChevronRight, History, Lightbulb } from 'lucide-react';
+import { detectRedFlags } from '../../ai/redflags';
 import { saveNote } from '../../app/actions';
+import { clearSavedDraft, loadDraft, storeDraft } from '../../app/draft-store';
 import { useKeepOriginal } from '../../app/prefs';
 import { useSession } from '../../app/session-context';
 import { toDataError } from '../../data/errors';
@@ -50,7 +52,7 @@ export default function LogScreen() {
   const now = useNow();
   const host = useEntryHost();
 
-  const [draft, setDraft] = useState('');
+  const [draft, setDraftState] = useState('');
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<RouteStage | null>(null);
   const [redFlag, setRedFlag] = useState<RedFlagState | null>(null);
@@ -67,12 +69,29 @@ export default function LogScreen() {
     };
   }, []);
 
+  // M5: bring back a note that was typed but not saved (reload, closed tab) for this circle.
+  // Adjusting state while rendering when the circle changes (React: "storing information from
+  // previous renders"), not in an effect.
+  const [draftCircle, setDraftCircle] = useState<string | null>(null);
+  if (activeCircleId !== draftCircle) {
+    setDraftCircle(activeCircleId);
+    setDraftState(activeCircleId ? loadDraft(activeCircleId) : '');
+  }
+
+  function setDraft(text: string) {
+    setDraftState(text);
+    if (activeCircleId) storeDraft(activeCircleId, text);
+  }
+
   /** F1. Rejects (so the Composer keeps the text) only when the note could not be written at all. */
   async function handleSave(note: string, occurredAt: Date): Promise<void> {
     setError(null);
     setPlainNote(false);
-    setRedFlag(null);
     setAnnouncement('');
+    // M2: the emergency check is a fixed phrase list on the raw note, so the banner shows at once,
+    // before any AI or consent sheet (on-device AI can take a minute).
+    const early = detectRedFlags(note);
+    setRedFlag(early.redFlag ? { matched: early.matched, key: Date.now() } : null);
     const routerCtx = ready
       ? routerContext((next) => {
           if (alive.current) setStage(next);
@@ -96,8 +115,10 @@ export default function LogScreen() {
           sentTexts,
         },
       );
+      clearSavedDraft(activeCircleId, note);
       if (!alive.current) return;
-      if (structured.redFlag.redFlag) {
+      // The model can still flag an urgent symptom that no fixed phrase matched.
+      if (structured.redFlag.redFlag && !early.redFlag) {
         setRedFlag({ matched: structured.redFlag.matched, key: Date.now() });
       }
       setPlainNote(structured.route.source === 'none');

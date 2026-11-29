@@ -145,6 +145,17 @@ describe("demo-seed.json (5.2 F5)", () => {
     expect(Math.max(...mins)).toBeLessThanOrEqual(3 * 24 * 60);
     expect(Math.max(...mins) - Math.min(...mins)).toBeGreaterThan(2 * 24 * 60);
   });
+  it("every entry has a fixed day (0-3) and local clock time HH:MM, in time order (m1, 30 Nov)", () => {
+    const keys = seed.entries.map((e: any) => {
+      expect(Number.isInteger(e.daysAgo)).toBe(true);
+      expect(e.daysAgo).toBeGreaterThanOrEqual(0);
+      expect(e.daysAgo).toBeLessThanOrEqual(3);
+      expect(e.at).toMatch(/^([01]\d|2[0-3]):[0-5]\d$/);
+      return [-e.daysAgo, e.at] as const;
+    });
+    expect(seed.entries.some((e: any) => e.daysAgo === 0)).toBe(true);
+    expect(new Set(keys.map((k: readonly [number, string]) => k.join(" "))).size).toBe(keys.length);
+  });
   it("names only Grandpa Joe / Maya / Leo / Aunt Rosa", () => {
     expect(seed.circle.recipientAlias).toBe("Grandpa Joe");
     expect(seed.circle.demo).toBe(true);

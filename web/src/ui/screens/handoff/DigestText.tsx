@@ -76,7 +76,7 @@ export function DigestText({ summary, patterns, doctorQuestions, level = 3 }: Di
   );
 }
 
-/** "Partial (offline)" badge (6.2 F9): icon + text, never colour only. */
+/** "Partial (48 hours)" badge (6.2 F9; renamed from "Partial (offline)" on 30 Nov): icon + text, never colour only. */
 export function PartialBadge({ className }: { className?: string }) {
   return (
     <span

@@ -6,7 +6,7 @@ import { checkOccurredAt, cleanItems, cleanStrings, DAY_MS, MINUTE_MS, requiredT
 import { buildEntryDoc, type NewEntry } from './entries';
 import { buildHandoffDoc } from './handoffs';
 import { buildDigestDoc } from './digests';
-import { buildSeedDoc, seedEntries, SEED_BATCH } from './demo';
+import { buildSeedDoc, dueSeedEntries, seedEntries, seedOccurredAt, SEED_BATCH } from './demo';
 import { chunk } from './sync';
 
 const NOW = Date.UTC(2026, 10, 28, 12, 0);
@@ -135,6 +135,25 @@ describe('demo seed (F5)', () => {
     ]);
     expect(d).toMatchObject({ authorUid: 'u1', source: 'seed', modelVersion: '', edited: false });
     expect(NOW - d.occurredAt.toMillis()).toBeLessThan(8 * DAY_MS);
+  });
+
+  it('m1: entries land at their local clock time, never in the future', () => {
+    const now = new Date(2026, 10, 30, 10, 0).getTime(); // local 10:00
+    const lunch = seedEntries().find((s) => s.items.some((i) => i.text.startsWith('Lunch')));
+    expect(lunch).toMatchObject({ daysAgo: 0, at: '13:00' });
+    // Today's 13:00 lunch has not happened at 10:00: it is skipped, the 07:30 entry is kept.
+    const due = dueSeedEntries(now);
+    expect(due.some((s) => s.id === lunch?.id)).toBe(false);
+    expect(due.some((s) => s.daysAgo === 0 && s.at === '07:30')).toBe(true);
+    expect(due.every((s) => seedOccurredAt(s, now) < now)).toBe(true);
+    // Every entry from earlier days is due, at its own clock time.
+    expect(due.filter((s) => s.daysAgo > 0)).toHaveLength(16);
+    const first = seedEntries()[0];
+    if (!first) throw new Error('no seed');
+    const at = new Date(seedOccurredAt(first, now));
+    expect([at.getHours(), at.getMinutes(), at.getDate()]).toEqual([8, 30, 27]);
+    // At 14:00 all 18 are due.
+    expect(dueSeedEntries(new Date(2026, 10, 30, 14, 0).getTime())).toHaveLength(18);
   });
 });
 

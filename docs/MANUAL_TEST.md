@@ -38,7 +38,7 @@ Start state: More > AI privacy is **Smart** and **Ask every time** (the defaults
       sheet opens. The preview shows placeholders such as `[PERSON_1]` and `[PHONE_1]` instead of the
       names and the number, a count of hidden items, and the free-tier notice.
 - [ ] **B2. Consent cancel.** Click **Save as plain note**. **Expected:** the note is saved at once
-      with the **No AI** chip and the message "Saved as a plain note. AI wasn't available." No new row
+      with the **No AI** chip and the message "Saved as a plain note. No AI was used." No new row
       appears in More > Privacy Ledger.
 - [ ] **B3.** Save the same note again; this time press **Escape** (or click outside the sheet).
       **Expected:** same as B2: plain note, nothing sent.

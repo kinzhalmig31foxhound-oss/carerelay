@@ -132,8 +132,10 @@ CareRelay is not a medical device and does not give medical advice.
 - **Gemini Nano arrived late.** For almost the whole build our Chrome sent notes to the cloud, so we
   built the on-device path behind a model port and tested it with a fake model and a fake
   `LanguageModel` global. On 29 Nov, Chrome 158 on the same laptop reported the model available and
-  our real notes ran on the device: about a minute for the first (model loading), 15 seconds for the
-  next. Handoff and digest have not been run on the device.
+  our real notes ran on the device. Speed varies a lot: one note took 15 seconds, but in a longer
+  real-user test most notes took about a minute (45 seconds to about 2.5 minutes) and a handoff about
+  82 seconds. So the app now says it can take a minute or two, shows the emergency banner at once,
+  and keeps the note if the page reloads.
 - **Redaction is hard.** Security review found leaks through Urdu and Arabic-Indic digits, invisible
   characters, full-width text, decomposed accents and numbers glued to short numbers. We fixed them,
   made every pattern bounded, and made the shield fail closed. We also learned not to use NFKC

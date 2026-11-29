@@ -97,7 +97,7 @@ export const strings = {
     privacy: {
       title: 'Where was this made?',
       where: {
-        on_device: 'Organized by the private AI on this device. Your note did not leave it.',
+        on_device: 'Organized by the private AI on this device. No cloud AI was used.',
         cloud: 'Organized by Google Cloud (Gemini). Names and numbers were hidden before sending.',
         none: 'Saved as a plain note. No AI was used.',
         seed: 'Fictional demo data. No AI was used.',
@@ -119,8 +119,14 @@ export const strings = {
 
     consent: {
       title: 'Send with names hidden?',
-      intro:
-        'Private AI is not available here. CareRelay can ask Google Cloud to organize this instead.',
+      intro: {
+        structure:
+          'Private AI on this device can’t organize this note right now. CareRelay can ask Google Cloud to organize it instead.',
+        handoff:
+          'Private AI on this device can’t write this handoff right now. CareRelay can ask Google Cloud to write it instead.',
+        digest:
+          'The weekly digest uses Google Cloud to read the whole week. Private AI on this device can only cover the last 48 hours.',
+      },
       previewHeading: 'This is exactly what will be sent:',
       previewRegion: 'Text that will be sent',
       hidden: (n: number) =>
@@ -224,7 +230,7 @@ export const strings = {
       useNow: 'Use now',
       save: 'Save note',
       stage: {
-        on_device: 'Organizing on this device…',
+        on_device: 'Organizing on this device… This can take a minute or two.',
         cloud: 'Organizing with Google Cloud (names hidden)…',
       },
     },
@@ -244,7 +250,7 @@ export const strings = {
         downloading: 'Downloading',
         unavailable: 'Not supported',
       },
-      available: 'Notes are organized on this device and never leave it.',
+      available: 'Notes and handoffs are organized on this device, with no cloud AI.',
       downloadable: 'This device can run private AI after a one-time download.',
       sizeWarning: 'The model is several GB. Use Wi-Fi. It can take 10 to 40 minutes.',
       meanwhileSmart: 'CareRelay keeps working with Google Cloud (names hidden) meanwhile.',
@@ -317,8 +323,8 @@ export const strings = {
           badge: 'Private by default',
           familyLine: 'One circle for the whole family',
           heroCards: {
-            deviceTitle: 'AI on your phone',
-            deviceBody: 'When Chrome can run it, your note never leaves the device.',
+            deviceTitle: 'AI on your computer',
+            deviceBody: 'When Chrome can run it, no cloud AI is needed.',
             noteWho: 'Maya',
             noteWhen: '09:10',
             noteItems: [
@@ -367,7 +373,7 @@ export const strings = {
             points: [
               {
                 title: 'On your device first',
-                body: 'When Chrome’s built-in Gemini Nano is available, the note is organized on your phone or laptop.',
+                body: 'When Chrome’s built-in Gemini Nano is available on your laptop or desktop, the note is organized there, with no cloud AI.',
               },
               {
                 title: 'Names hidden before the cloud',
@@ -549,7 +555,7 @@ export const strings = {
         'Nap 2-3pm. Need to refill metformin by Friday',
       ],
       saved: 'Note saved.',
-      plainNote: 'Saved as a plain note. AI wasn’t available.',
+      plainNote: 'Saved as a plain note. No AI was used.',
       notReady: 'Your circle is still loading. Try again in a moment.',
       saveFailed: (message: string) =>
         `The note was not saved. ${message} Your text is still in the box.`,
@@ -639,9 +645,9 @@ export const strings = {
       patterns: 'Patterns',
       questions: 'Questions for the doctor',
       copyQuestions: 'Copy questions',
-      partial: 'Partial (offline)',
+      partial: 'Partial (48 hours)',
       partialHint:
-        'Made offline from the last 48 hours only. Make it again online for the full week.',
+        'Made by the private AI on this device from the last 48 hours only. The full week needs Google Cloud (names hidden).',
       empty: 'Nothing logged in these 7 days.',
       emptyBody: 'Nothing was sent or saved. Pick another week, or add notes first.',
       copyFailed: 'Could not copy. Select the questions and copy them yourself.',
@@ -767,7 +773,7 @@ export const strings = {
         smart: 'Smart',
         smartTag: 'Recommended',
         smartHint:
-          'Uses private AI on this device first. If needed, uses Google Cloud with names hidden.',
+          'Uses private AI on this device first for notes and handoffs. The weekly digest, and anything this device can’t do, uses Google Cloud with names hidden.',
         private: 'Private only',
         privateHint: "Never uses the cloud. Notes stay plain if this device can't run private AI.",
         consentLegend: 'Before using Google Cloud',
@@ -837,7 +843,7 @@ export const strings = {
         version: (v: string) => `Version ${v}`,
         howHeading: 'How CareRelay uses AI',
         how: [
-          'Private AI on this device goes first. When it works, your note never leaves the device.',
+          'Private AI on this device goes first. When it works, no cloud AI is used.',
           'If Google Cloud is needed, names and numbers are hidden before anything is sent.',
           'You are asked first and shown exactly what will be sent.',
           'Each result shows where it was made: on this device, Google Cloud, or no AI.',

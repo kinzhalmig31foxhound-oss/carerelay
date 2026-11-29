@@ -173,7 +173,7 @@ describe('Weekly digest screen (10.6, F9)', () => {
     expect(await navigator.clipboard.readText()).toBe(`1. ${QUESTIONS[0]}\n2. ${QUESTIONS[1]}`);
   });
 
-  it('offline: passes offline = true and shows the "Partial (offline)" badge', async () => {
+  it('offline: passes offline = true and shows the "Partial (48 hours)" badge', async () => {
     const user = userEvent.setup();
     vi.mocked(createDigest).mockResolvedValue(made(true, 'on_device'));
     await open(session({ online: false }));

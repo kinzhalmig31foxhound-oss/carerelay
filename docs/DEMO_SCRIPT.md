@@ -28,8 +28,8 @@ Laptop (your normal Chrome, because Gemini Nano is installed there):
 2. More > Private AI on this device must say **Ready**. If it does not, the laptop will use the cloud;
    then record scene 3 on the cloud path and change its narration first.
 3. Warm up Gemini Nano: try the demo, save one throwaway note, wait until it shows **On this device**
-   (the first one takes about a minute), then delete the demo circle again. After that a note takes
-   about 15 seconds.
+   (about a minute), then delete the demo circle again. Each note can still take 45 seconds to about
+   2 minutes on the device (measured 29 Nov): cut the wait in editing, never speed up the UI.
 4. More > AI privacy: **Smart** and **Ask every time**. Browser zoom about 110%.
 
 Phone (Chrome on Android, or Safari on iPhone):

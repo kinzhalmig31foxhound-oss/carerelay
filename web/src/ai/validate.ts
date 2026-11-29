@@ -7,6 +7,7 @@
 import careSchema from '../../../shared/schemas/care-entry.schema.json';
 import digestSchema from '../../../shared/schemas/digest.schema.json';
 import labelSchema from '../../../shared/schemas/label.schema.json';
+import { guardConditionalSymptoms } from './conditional-symptoms';
 import { KINDS } from './types';
 import type {
   CareEntryOutput,
@@ -122,10 +123,13 @@ export function validateCareEntryObject(
     const value = typeof it.value === 'string' ? clip(it.value) : '';
     items.push({ kind, text, value });
   }
-  if (items.length === 0) items.push(noteItem(originalNote));
+  const followUps = stringList(obj.followUps, MAX_FOLLOW_UPS, TEXT_MAX);
+  // M3: "call the clinic if he feels dizzy" is not a symptom that happened.
+  const kept = guardConditionalSymptoms(items, followUps, originalNote);
+  if (kept.length === 0) kept.push(noteItem(originalNote));
   return {
-    items,
-    followUps: stringList(obj.followUps, MAX_FOLLOW_UPS, TEXT_MAX),
+    items: kept,
+    followUps,
     mentionsUrgentSymptom: obj.mentionsUrgentSymptom === true,
   };
 }

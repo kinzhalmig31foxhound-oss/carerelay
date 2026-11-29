@@ -98,6 +98,21 @@ describe('ConsentSheet (F6)', () => {
     redactions: 2,
   };
 
+  it('M7: the digest consent says why the cloud is used, even where private AI is ready', () => {
+    render(
+      <ConsentSheet
+        open
+        request={{ ...request, feature: 'digest' }}
+        onSend={vi.fn()}
+        onPlain={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const dialog = screen.getByRole('dialog', { name: c.title });
+    expect(dialog).toHaveAccessibleDescription(c.intro.digest);
+    expect(c.intro.digest).not.toMatch(/not available/i);
+  });
+
   it('shows exactly the redacted text, the hidden count and the two choices', async () => {
     const user = userEvent.setup();
     const onSend = vi.fn();
@@ -106,7 +121,7 @@ describe('ConsentSheet (F6)', () => {
       <ConsentSheet open request={request} onSend={onSend} onPlain={onPlain} onClose={vi.fn()} />,
     );
     const dialog = screen.getByRole('dialog', { name: c.title });
-    expect(dialog).toHaveAccessibleDescription(c.intro);
+    expect(dialog).toHaveAccessibleDescription(c.intro.structure);
     const region = within(dialog).getByRole('region', { name: c.previewRegion });
     expect(region.textContent).toBe(request.redactedText);
     expect(region.querySelector('img')).toBeNull();

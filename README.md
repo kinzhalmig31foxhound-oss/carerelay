@@ -116,7 +116,7 @@ Details that matter:
   Firestore limits, and rendered as plain text only.
 
 **Honest status of the on-device path.** The on-device (Gemini Nano) path is implemented and
-unit-tested with a fake model and a fake `LanguageModel` global. On 29 Nov 2026, on the live site, the owner's Chrome 158 (Windows laptop) reported Gemini Nano `available`, and two real notes were organized on the device (chip **On this device**, no cloud request, Privacy Ledger empty): the first took about a minute while the model loaded, the next 15 seconds. Earlier that day the same Chrome still sent notes to the cloud. Handoff and digest were not run on the device, and these two notes are our only on-device measurements. Real cloud calls were
+unit-tested with a fake model and a fake `LanguageModel` global. On 29 Nov 2026, on the live site, the owner's Chrome 158 (Windows laptop) reported Gemini Nano `available`, and two real notes were organized on the device (chip **On this device**, no cloud request, Privacy Ledger empty): the first took about a minute while the model loaded, the next 15 seconds. A longer real-user test that evening (seven on-device requests) was slower: most notes took about a minute (45 seconds to about 2.5 minutes), an on-device handoff about 82 seconds and a partial on-device digest 46 to 89 seconds. Since 30 Nov the app says "This can take a minute or two" next to the spinner, the emergency banner appears at once, and the note still saves if you leave the screen. Earlier that day the same Chrome still sent notes to the cloud. Real cloud calls were
 verified on the development project and on the live site on 29 Nov 2026 (`source=cloud`,
 `gemini-3.5-flash-lite`, 3 to 5 seconds per note).
 

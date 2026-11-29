@@ -387,28 +387,106 @@ interface NameEntry {
   token: string;
   order: number;
   re: RegExp;
+  /** A single word of a longer person name: it shares that person's token (see scanName). */
+  part?: boolean;
+}
+
+/**
+ * Words of a multi-word person name that are not hidden on their own: family words and titles
+ * ("Grandpa", "Uncle", "Nani", "Dr"), and common English words that are also first names (so
+ * "Grandpa Will" does not hide every "will"). Lower case, compared after nameKey().
+ */
+const NOT_A_NAME = new Set([
+  'grandpa', 'grandma', 'grandad', 'granddad', 'grandfather', 'grandmother', 'granny', 'gran',
+  'nana', 'nan', 'nanna', 'nani', 'nanu', 'dada', 'dadi', 'dadu', 'abba', 'abbu', 'abu', 'ammi',
+  'amma', 'ammu', 'ami', 'baba', 'papa', 'pa', 'ma', 'mama', 'mamu', 'mamoon', 'mamun', 'mami',
+  'mum', 'mom', 'mummy', 'mommy', 'dad', 'daddy', 'father', 'mother', 'uncle', 'aunt', 'auntie',
+  'aunty', 'chacha', 'chachu', 'chachi', 'khala', 'khalu', 'phupho', 'phuppo', 'phuppi',
+  'phupha', 'taya', 'tayi', 'tai', 'bhai', 'bhaiya', 'bhaijaan', 'baji', 'apa', 'appi', 'api',
+  'behen', 'bahen', 'sister', 'brother', 'son', 'daughter', 'wife', 'husband', 'cousin', 'mr',
+  'mrs', 'ms', 'miss', 'dr', 'doctor', 'nurse', 'prof', 'sir', 'madam', 'sahib', 'sahab', 'saab',
+  'ji', 'jee', 'begum', 'bibi', 'haji', 'hajji', 'mian', 'the', 'of', 'and', 'my', 'our', 'dear',
+  'old', 'little', 'big', 'baby', 'care', 'family',
+  'will', 'may', 'june', 'april', 'august', 'mark', 'bill', 'rose', 'grace', 'hope', 'joy',
+  'faith', 'dawn', 'summer', 'art', 'pat', 'sue', 'max', 'sunny', 'frank', 'guy', 'ray', 'rob',
+  'rich',
+]);
+
+/** Leading/trailing characters that are not letters, marks or digits (quotes, dots, commas). */
+const EDGE_PUNCT = /^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu;
+const POSSESSIVE = /['’]s$/iu;
+
+/** The words of a multi-word person name that are hidden on their own (user test 29 Nov, M4). */
+function nameParts(raw: string): string[] {
+  const words = preprocess(raw).trim().split(/\s+/u);
+  if (words.length < 2) return [];
+  const out: string[] = [];
+  for (const w of words) {
+    const word = w.replace(POSSESSIVE, '').replace(EDGE_PUNCT, '');
+    if (word.length < 2) continue;
+    if (NOT_A_NAME.has(nameKey(word))) continue;
+    out.push(word);
+  }
+  return out;
+}
+
+/**
+ * Names after a title that the circle does not know ("Dr Ruiz", "Nurse Priya", "Mrs. Khan"): one
+ * or two capitalised words. Title case-insensitive, the name must start with a capital letter.
+ * Only the short titles may end with a dot, so "a doctor. Recommend…" (a new sentence) is not a name.
+ */
+const TITLED_NAME =
+  /(?<![\p{L}\p{N}])(?:(?:[Dd][Rr]|[Mm][Rr][Ss]?|[Mm][Ss]|[Pp]rof)\.?|[Dd]octor|[Nn]urse|[Mm]iss|[Pp]rofessor|[Ss]ister)[ \t]+(\p{Lu}[\p{L}\p{M}'’-]*(?:[ \t]+\p{Lu}[\p{L}\p{M}'’-]*)?)/gu;
+
+function titledNames(texts: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const text of texts) {
+    for (const m of text.matchAll(TITLED_NAME)) {
+      const words = (m[1] ?? '')
+        .split(/[ \t]+/u)
+        .map((w) => w.replace(POSSESSIVE, '').replace(EDGE_PUNCT, ''))
+        .filter((w) => w.length >= 2 && !NOT_A_NAME.has(nameKey(w)));
+      const name = words.join(' ');
+      if (name !== '' && !out.includes(name)) out.push(name);
+    }
+  }
+  return out;
 }
 
 /** Builds the known-name list with tokens fixed by role (rules.json numbering). */
-function buildNames(ctx: RedactionContext): NameEntry[] {
-  const seen = new Set<string>();
+function buildNames(ctx: RedactionContext, found: readonly string[] = []): NameEntry[] {
+  const seen = new Map<string, string>(); // nameKey -> token
   const out: NameEntry[] = [];
-  const add = (raw: string, token: () => string): void => {
+  const add = (raw: string, token: () => string, part = false): string | null => {
     const name = preprocess(raw).trim();
-    if (stripOptionalMarks(name).trim() === '') return;
+    if (stripOptionalMarks(name).trim() === '') return null;
     const key = nameKey(name);
-    if (seen.has(key)) return; // reuses the earlier token, consumes no number
-    seen.add(key);
-    out.push({ name, token: token(), order: out.length, re: nameRegex(name) });
+    const existing = seen.get(key);
+    if (existing !== undefined) return existing; // reuses the earlier token, consumes no number
+    const tok = token();
+    seen.set(key, tok);
+    out.push({ name, token: tok, order: out.length, re: nameRegex(name), ...(part && { part }) });
+    return tok;
   };
 
-  add(ctx.recipientAlias, () => '[PERSON_1]');
+  const people: { raw: string; token: string }[] = [];
+  const alias = add(ctx.recipientAlias, () => '[PERSON_1]');
+  if (alias) people.push({ raw: ctx.recipientAlias, token: alias });
   let person = 2;
-  for (const m of ctx.memberNames) add(m, () => `[PERSON_${String(person++)}]`);
+  for (const m of ctx.memberNames) {
+    const tok = add(m, () => `[PERSON_${String(person++)}]`);
+    if (tok) people.push({ raw: m, token: tok });
+  }
   let priv = 1;
   for (const w of [...ctx.privateWords, ...(ctx.extraNames ?? [])]) {
     add(w, () => `[PRIVATE_${String(priv++)}]`);
   }
+  // M4: "Joe" alone is the same person as "Grandpa Joe"; "Rosa" the same as "Aunt Rosa".
+  for (const p of people) {
+    for (const word of nameParts(p.raw)) add(word, () => p.token, true);
+  }
+  // M4: "Dr Ruiz", "Nurse Priya": names the circle does not know, found next to a title.
+  for (const n of found) add(n, () => `[PRIVATE_${String(priv++)}]`);
   // Longer names first (ties: list order) so 'Aunt Rosa' wins over 'Rosa'.
   return out.sort((a, b) => b.name.length - a.name.length || a.order - b.order);
 }
@@ -791,7 +869,10 @@ function scanName(text: string, entry: NameEntry, state: State): string {
   for (const m of text.matchAll(entry.re)) {
     if (m[0] === '') continue;
     w.replace(m.index, m.index + m[0].length, entry.token);
-    state.mapping[entry.token] = entry.name;
+    // A name part ("Joe") never replaces the full name ("Grandpa Joe") already mapped to the token.
+    if (!entry.part || !Object.hasOwn(state.mapping, entry.token)) {
+      state.mapping[entry.token] = entry.name;
+    }
   }
   state.redactions += w.count;
   return w.finish();
@@ -834,13 +915,13 @@ export function redactAll(inputs: readonly string[], ctx: RedactionContext): Red
       return blockedMany(inputs.length, 'input-too-long');
     }
     const state: State = { redactions: 0, mapping: {}, counters: new Map(), byValue: new Map() };
-    const names = buildNames(ctx);
-    const texts: string[] = [];
-    for (const input of inputs) {
-      const pre = preprocess(input);
-      if (pre.length > MAX_INPUT_CHARS) return blockedMany(inputs.length, 'input-too-long');
-      texts.push(runPipeline(pre, names, state));
+    const pres = inputs.map((input) => preprocess(input));
+    if (pres.some((pre) => pre.length > MAX_INPUT_CHARS)) {
+      return blockedMany(inputs.length, 'input-too-long');
     }
+    const names = buildNames(ctx, titledNames(pres));
+    const texts: string[] = [];
+    for (const pre of pres) texts.push(runPipeline(pre, names, state));
     return { texts, redactions: state.redactions, mapping: state.mapping, blocked: false };
   } catch (e) {
     return blockedMany(

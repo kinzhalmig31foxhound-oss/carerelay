@@ -87,6 +87,9 @@ function todaySection() {
 }
 
 beforeEach(() => {
+  for (const key of Object.keys(window.localStorage)) {
+    if (key.startsWith('carerelay.draft.v1.')) window.localStorage.removeItem(key);
+  }
   setEntries([]);
   mockedHandoffs.mockReturnValue(handoffsState([]));
   mockedStatus.mockResolvedValue({ state: 'unavailable' });
@@ -181,6 +184,51 @@ describe('Log screen (10.2, F1)', () => {
     ).toBeInTheDocument();
     expect(alert).toBeInTheDocument();
     expect(screen.getByText('chest pain')).toBeInTheDocument();
+  });
+
+  it('M2: shows the emergency banner at once, while the AI is still working', async () => {
+    mockedSave.mockImplementation(() => new Promise<SavedNote>(() => undefined)); // AI never ends
+    const user = userEvent.setup();
+    await renderLog();
+    await user.type(textarea(), 'Grandpa Joe had chest pain after lunch');
+    await user.click(screen.getByRole('button', { name: strings.components.composer.save }));
+
+    expect(
+      await screen.findByRole('heading', { name: strings.components.redFlag.heading }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('chest pain')).toBeInTheDocument();
+    // Still saving (busy): the banner did not wait for the AI.
+    expect(screen.getByRole('button', { name: strings.components.composer.save })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+  });
+
+  it('M5: an unsaved note comes back after a reload', async () => {
+    mockedSave.mockImplementation(() => new Promise<SavedNote>(() => undefined)); // reload mid-AI
+    const user = userEvent.setup();
+    const first = await renderLog();
+    await user.type(textarea(), 'Gave the evening tablets');
+    await user.click(screen.getByRole('button', { name: strings.components.composer.save }));
+    first.unmount();
+
+    await renderLog();
+    expect(textarea()).toHaveValue('Gave the evening tablets');
+  });
+
+  it('M5: a saved note is not brought back', async () => {
+    const user = userEvent.setup();
+    const first = await renderLog();
+    await user.type(textarea(), 'Lunch: soup');
+    await user.click(screen.getByRole('button', { name: strings.components.composer.save }));
+    await screen.findByText(t.saved);
+    await waitFor(() => {
+      expect(textarea()).toHaveValue('');
+    });
+    first.unmount();
+
+    await renderLog();
+    expect(textarea()).toHaveValue('');
   });
 
   it('shows "Saved as a plain note" only when AI did not run', async () => {

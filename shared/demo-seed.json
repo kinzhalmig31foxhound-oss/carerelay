@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "spec": "MASTER_GUIDE 5.2 F5. All people and data are fictional. Written client-side into the demo circle (circles/{cid}.demo = true) in batches of <= 20 docs. Each entry: occurredAt = now - minutesAgo minutes (all within the last 3 days, so the rules window now-8d..now+5min always holds); createdAt = serverTimestamp(); authorUid = the signed-in demo user; source = \"seed\"; modelVersion = \"\"; edited = false; no rawNote.",
+  "spec": "MASTER_GUIDE 5.2 F5. All people and data are fictional. Written client-side into the demo circle (circles/{cid}.demo = true) in batches of <= 20 docs. Each entry: occurredAt = local midnight minus daysAgo days, at the local clock time at (HH:MM), so meals and tablets land at sensible hours (user test 30 Nov, m1); entries whose time is still in the future today are skipped. minutesAgo is the older relative spacing (all within the last 3 days) kept for other clients. createdAt = serverTimestamp(); authorUid = the signed-in demo user; source = \"seed\"; modelVersion = \"\"; edited = false; no rawNote.",
   "circle": {
     "name": "Demo -- Grandpa Joe (fictional)",
     "recipientAlias": "Grandpa Joe",
@@ -12,6 +12,8 @@
   "entries": [
     {
       "minutesAgo": 4140,
+      "daysAgo": 3,
+      "at": "08:30",
       "authorName": "Leo",
       "items": [
         { "kind": "med", "text": "Blood-pressure tablets", "value": "2" },
@@ -25,6 +27,8 @@
     },
     {
       "minutesAgo": 4020,
+      "daysAgo": 3,
+      "at": "09:30",
       "authorName": "Leo",
       "items": [
         { "kind": "vitals", "text": "Blood pressure", "value": "138/86" },
@@ -38,6 +42,8 @@
     },
     {
       "minutesAgo": 3840,
+      "daysAgo": 3,
+      "at": "11:15",
       "authorName": "Leo",
       "items": [
         { "kind": "activity", "text": "Short walk to the corner shop", "value": "15 min" }
@@ -50,6 +56,8 @@
     },
     {
       "minutesAgo": 3660,
+      "daysAgo": 3,
+      "at": "13:30",
       "authorName": "Aunt Rosa",
       "items": [
         { "kind": "meal", "text": "Ate half his lunch", "value": "half" },
@@ -63,6 +71,8 @@
     },
     {
       "minutesAgo": 3480,
+      "daysAgo": 3,
+      "at": "18:45",
       "authorName": "Maya",
       "items": [
         { "kind": "mood", "text": "Cheerful, enjoyed video call with grandchildren", "value": "" },
@@ -76,6 +86,8 @@
     },
     {
       "minutesAgo": 3300,
+      "daysAgo": 2,
+      "at": "02:30",
       "authorName": "Maya",
       "items": [
         { "kind": "symptom", "text": "Woke once in the night, said knee aches", "value": "" }
@@ -88,6 +100,8 @@
     },
     {
       "minutesAgo": 2700,
+      "daysAgo": 2,
+      "at": "08:00",
       "authorName": "Leo",
       "items": [
         { "kind": "med", "text": "Blood-pressure tablets", "value": "2" },
@@ -101,6 +115,8 @@
     },
     {
       "minutesAgo": 2580,
+      "daysAgo": 2,
+      "at": "09:10",
       "authorName": "Leo",
       "items": [
         { "kind": "symptom", "text": "Dizzy and fainted briefly after standing up", "value": "" },
@@ -114,6 +130,8 @@
     },
     {
       "minutesAgo": 2400,
+      "daysAgo": 2,
+      "at": "13:00",
       "authorName": "Aunt Rosa",
       "items": [
         { "kind": "meal", "text": "Soup and bread", "value": "full bowl" },
@@ -127,6 +145,8 @@
     },
     {
       "minutesAgo": 2160,
+      "daysAgo": 2,
+      "at": "16:30",
       "authorName": "Aunt Rosa",
       "items": [
         { "kind": "vitals", "text": "Blood pressure", "value": "132/84" },
@@ -140,6 +160,8 @@
     },
     {
       "minutesAgo": 1980,
+      "daysAgo": 2,
+      "at": "19:30",
       "authorName": "Maya",
       "items": [
         { "kind": "med", "text": "Metformin", "value": "500 mg" },
@@ -153,6 +175,8 @@
     },
     {
       "minutesAgo": 1260,
+      "daysAgo": 1,
+      "at": "10:30",
       "authorName": "Leo",
       "items": [
         { "kind": "med", "text": "Blood-pressure tablets", "value": "2" },
@@ -166,6 +190,8 @@
     },
     {
       "minutesAgo": 1140,
+      "daysAgo": 1,
+      "at": "08:15",
       "authorName": "Leo",
       "items": [
         { "kind": "meal", "text": "Eggs and toast", "value": "" },
@@ -179,6 +205,8 @@
     },
     {
       "minutesAgo": 960,
+      "daysAgo": 1,
+      "at": "15:00",
       "authorName": "Aunt Rosa",
       "items": [
         { "kind": "note", "text": "Pharmacy says metformin refill ready tomorrow", "value": "" }
@@ -191,6 +219,8 @@
     },
     {
       "minutesAgo": 780,
+      "daysAgo": 1,
+      "at": "17:30",
       "authorName": "Aunt Rosa",
       "items": [
         { "kind": "mood", "text": "Calm, chatted about old photos", "value": "" },
@@ -204,6 +234,8 @@
     },
     {
       "minutesAgo": 600,
+      "daysAgo": 1,
+      "at": "21:00",
       "authorName": "Maya",
       "items": [
         { "kind": "med", "text": "Metformin", "value": "500 mg" },
@@ -217,6 +249,8 @@
     },
     {
       "minutesAgo": 240,
+      "daysAgo": 0,
+      "at": "07:30",
       "authorName": "Leo",
       "items": [
         { "kind": "med", "text": "Blood-pressure tablets", "value": "2" },
@@ -230,6 +264,8 @@
     },
     {
       "minutesAgo": 45,
+      "daysAgo": 0,
+      "at": "13:00",
       "authorName": "Maya",
       "items": [
         { "kind": "meal", "text": "Lunch: chicken curry", "value": "half plate" },

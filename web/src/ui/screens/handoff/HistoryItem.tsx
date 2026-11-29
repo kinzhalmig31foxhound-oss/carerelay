@@ -16,7 +16,7 @@ export interface HistoryItemProps {
   authorIsOwner: boolean;
   source: RouteSource;
   onSource: () => void;
-  /** Extra badges next to the source chip (e.g. "Partial (offline)"). */
+  /** Extra badges next to the source chip (e.g. "Partial (48 hours)"). */
   badges?: ReactNode;
   /** The saved text, shown when expanded. */
   children: ReactNode;

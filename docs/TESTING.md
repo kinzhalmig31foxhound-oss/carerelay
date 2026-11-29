@@ -94,12 +94,16 @@ Without the emulators, these files are skipped inside `npx vitest run`.
 | 28 Nov 2026 | Removed routes `/scan` and `/bench` | Both show Not found (also covered by a test) |
 | 28 Nov 2026 | Firestore rules deployed to the development project | Live ruleset equals `firebase/firestore.rules` (checked through the Rules API) |
 | 29 Nov 2026 | Live site https://carerelay-hybrid-38729.web.app (prod project) | Hosting headers 8/8 (`firebase/tests/check-headers.mjs`); demo seeded in about 3 s; cloud notes with the consent sheet (3 items hidden, `gemini-3.5-flash-lite`, 3 to 5 s, synced) in a browser without Gemini Nano; in the owner's Chrome 158, `LanguageModel.availability()` = `available` and two notes ran **On this device** (about 1 minute for the first while the model loaded, 15 s for the second, no cloud request). After the browser API key was locked to the two site domains: a request from another referrer got 403, the site kept working. |
+| 29 Nov 2026 | Real-user test of the live site (Chrome 158 with Gemini Nano, and a browser without it; fictional data only) | 35 flows, no blockers; 10 major problems listed in `docs/USER_TEST_REPORT.md`. Six were fixed on 30 Nov (see below and `docs/DECISIONS.md`). |
+| 30 Nov 2026 | Fixes from that test, each with a test: emergency banner at once (M2), names next to a title and single words of member names hidden (M4), no symptom from an "if ..." sentence (M3), demo notes at fixed clock times (m1), unsaved note kept after a reload (M5), honest privacy copy (M6, M7) | Web, shared and rules suites green before the push; live re-test results are in `docs/STATUS.md`. |
 | 29 Nov 2026 | Real cloud calls on the development project, App Check debug token on localhost | Note, handoff and digest each returned `source=cloud` from `gemini-3.5-flash-lite`. `gemini-3.8-flash` ran past the 30-second timeout twice, so the default smart model was changed to flash-lite. |
 
 ## Not verified yet
 
-- **Handoff and digest on the device.** Notes ran on Gemini Nano (see the table above); handoff and
-  digest on the device were not tried. On-device output quality was looked at on two notes only.
+- **On-device speed and quality.** In the 29 Nov real-user test, Gemini Nano made notes, a handoff
+  (about 82 s) and a partial digest (46-89 s) in Chrome 158. Notes took 45 s to about 2.5 min each.
+  Quality was judged on about ten outputs only; the on-device digest made two small factual slips
+  (see `docs/USER_TEST_REPORT.md`, m7).
 - ~~CI on GitHub~~ Green on 29 Nov 2026 after the push (shared, web, Firestore rules on emulators,
   gitleaks over the full history, CodeQL): https://github.com/kinzhalmig31foxhound-oss/carerelay/actions
 - **iPhone Safari.** Not recorded as checked.

@@ -2415,12 +2415,13 @@
     },
     {
       "id": "RX123",
-      "covers": "N1: several single digits after a phone",
+      "covers": "N1: several single digits after a phone (since 30 Nov the name after 'Dr' is hidden too, M4)",
       "input": "Dr Khan 0300-1234567 2 3 4 5",
       "expected": {
-        "text": "Dr Khan [PHONE_1] 2 3 4 5",
-        "redactions": 1,
+        "text": "Dr [PRIVATE_1] [PHONE_1] 2 3 4 5",
+        "redactions": 2,
         "mapping": {
+          "[PRIVATE_1]": "Khan",
           "[PHONE_1]": "0300-1234567"
         }
       }
@@ -3526,6 +3527,76 @@
         "mapping": {
           "[PHONE_1]": "350 420 380"
         }
+      }
+    },
+    {
+      "id": "RX200",
+      "covers": "M4 (user test 30 Nov): one word of a multi-word member name is that member ('Rosa' = 'Aunt Rosa'); the mapping keeps the full name",
+      "input": "Rosa called. Aunt Rosa will visit",
+      "expected": {
+        "text": "[PERSON_4] called. [PERSON_4] will visit",
+        "redactions": 2,
+        "mapping": {
+          "[PERSON_4]": "Aunt Rosa"
+        }
+      }
+    },
+    {
+      "id": "RX201",
+      "covers": "M4: names after a title are hidden even when the circle does not know them; 'Joe' alone is the person cared for",
+      "input": "Dr Ruiz visited, said Joe should rest. Nurse Priya comes Tuesday",
+      "expected": {
+        "text": "Dr [PRIVATE_1] visited, said [PERSON_1] should rest. Nurse [PRIVATE_2] comes Tuesday",
+        "redactions": 3,
+        "mapping": {
+          "[PRIVATE_1]": "Ruiz",
+          "[PERSON_1]": "Joe",
+          "[PRIVATE_2]": "Priya"
+        }
+      }
+    },
+    {
+      "id": "RX202",
+      "covers": "M4: 'Joe' alone hides as the alias 'Grandpa Joe' and restores as 'Joe'",
+      "context": {
+        "recipientAlias": "Grandpa Joe",
+        "memberNames": ["Maya", "Leo", "Aunt Rosa"],
+        "privateWords": []
+      },
+      "input": "Gave Joe his tablets at 9",
+      "expected": {
+        "text": "Gave [PERSON_1] his tablets at 9",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_1]": "Joe"
+        }
+      }
+    },
+    {
+      "id": "RX203",
+      "covers": "M4: family words and common words in a name are not hidden alone ('Grandpa', 'Will')",
+      "context": {
+        "recipientAlias": "Grandpa Will",
+        "memberNames": ["Maya"],
+        "privateWords": []
+      },
+      "input": "Grandpa Will said he will rest. Grandpa slept",
+      "expected": {
+        "text": "[PERSON_1] said he will rest. Grandpa slept",
+        "redactions": 1,
+        "mapping": {
+          "[PERSON_1]": "Grandpa Will"
+        }
+      }
+    },
+    {
+      "id": "RX204",
+      "covers": "M4: a full-word title at the end of a sentence is not a title ('a doctor. Then ...')",
+      "input": "Ask a doctor. Then rest",
+      "expected": {
+        "text": "Ask a doctor. Then rest",
+        "redactions": 0,
+        "mapping": {}
       }
     }
   ],
