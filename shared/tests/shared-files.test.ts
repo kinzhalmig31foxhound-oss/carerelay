@@ -73,8 +73,10 @@ describe("schemas compile (Ajv strict)", () => {
 describe("prompts match guide 6.4", () => {
   const fixture = readText("tests/fixtures/guide-6.4.txt");
 
-  it("fixture is a verbatim copy of MASTER_GUIDE.txt 6.4", () => {
-    const guidePath = path.join(REPO, "docs", "MASTER_GUIDE.txt");
+  // The guide holds the owner's personal context, so it stays on the owner's laptop and is not in the
+  // public repository (CI). Where it is present, the fixture must still match it word for word.
+  const guidePath = path.join(REPO, "docs", "MASTER_GUIDE.txt");
+  it.skipIf(!fs.existsSync(guidePath))("fixture is a verbatim copy of MASTER_GUIDE.txt 6.4", () => {
     const guide = fs.readFileSync(guidePath, "latin1").replace(/\r\n/g, "\n");
     expect(guide.includes(fixture.replace(/\n$/, ""))).toBe(true);
   });
