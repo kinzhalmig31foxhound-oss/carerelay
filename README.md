@@ -116,10 +116,9 @@ Details that matter:
   Firestore limits, and rendered as plain text only.
 
 **Honest status of the on-device path.** The on-device (Gemini Nano) path is implemented and
-unit-tested with a fake model and a fake `LanguageModel` global. It has **not** been run on real
-hardware yet, because the development laptop cannot run Gemini Nano. There are no on-device latency
-or quality numbers. Real cloud calls were verified on the development Firebase project on 29 Nov
-2026: a note, a handoff and a digest each came back with `source=cloud` from `gemini-3.5-flash-lite`.
+unit-tested with a fake model and a fake `LanguageModel` global. On 29 Nov 2026, on the live site, the owner's Chrome 158 (Windows laptop) reported Gemini Nano `available`, and two real notes were organized on the device (chip **On this device**, no cloud request, Privacy Ledger empty): the first took about a minute while the model loaded, the next 15 seconds. Earlier that day the same Chrome still sent notes to the cloud. Handoff and digest were not run on the device, and these two notes are our only on-device measurements. Real cloud calls were
+verified on the development project and on the live site on 29 Nov 2026 (`source=cloud`,
+`gemini-3.5-flash-lite`, 3 to 5 seconds per note).
 
 ## Privacy in short
 
@@ -281,6 +280,17 @@ to run on the free Spark plan.
 
    `firebase/.firebaserc` points `default` at the offline `demo-carerelay` project on purpose, so a
    stray deploy cannot reach a real project. Always pass `--project`.
+
+   To publish the site itself (the judges' build), from the repo root:
+
+   ```powershell
+   npm.cmd --prefix web run build:release
+   node scripts/stage-hosting.mjs
+   cd firebase; firebase.cmd deploy --only hosting --project <your-project-id>
+   ```
+
+   `stage-hosting.mjs` copies `web/dist` into `firebase/hosting-public` and refuses any build that
+   is not a prod release build.
 9. Start the dev server without emulator mode (`npx.cmd vite --port 5174 --strictPort` in `web/`).
    The App Check SDK prints a debug token in the browser DevTools console. Register it in the
    console under App Check, Manage debug tokens. **A debug token is a secret: never paste it into a

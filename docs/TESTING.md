@@ -93,14 +93,13 @@ Without the emulators, these files are skipped inside `npx vitest run`.
 | 28 Nov 2026 | Layout of the entry card at 360, 800, 1030 and 1280 px wide | Checked; the author name no longer squeezes at 1024-1100 px |
 | 28 Nov 2026 | Removed routes `/scan` and `/bench` | Both show Not found (also covered by a test) |
 | 28 Nov 2026 | Firestore rules deployed to the development project | Live ruleset equals `firebase/firestore.rules` (checked through the Rules API) |
+| 29 Nov 2026 | Live site https://carerelay-hybrid-38729.web.app (prod project) | Hosting headers 8/8 (`firebase/tests/check-headers.mjs`); demo seeded in about 3 s; cloud notes with the consent sheet (3 items hidden, `gemini-3.5-flash-lite`, 3 to 5 s, synced) in a browser without Gemini Nano; in the owner's Chrome 158, `LanguageModel.availability()` = `available` and two notes ran **On this device** (about 1 minute for the first while the model loaded, 15 s for the second, no cloud request). After the browser API key was locked to the two site domains: a request from another referrer got 403, the site kept working. |
 | 29 Nov 2026 | Real cloud calls on the development project, App Check debug token on localhost | Note, handoff and digest each returned `source=cloud` from `gemini-3.5-flash-lite`. `gemini-3.8-flash` ran past the 30-second timeout twice, so the default smart model was changed to flash-lite. |
 
 ## Not verified yet
 
-- **On-device Gemini Nano on real hardware.** The path is implemented and unit-tested with fakes, but
-  the development laptop cannot run Gemini Nano. There are no on-device latency or quality results.
-- **The production (judges') site.** Not deployed yet. That includes reCAPTCHA Enterprise App Check
-  on the hosted domain and the live Hosting headers check.
+- **Handoff and digest on the device.** Notes ran on Gemini Nano (see the table above); handoff and
+  digest on the device were not tried. On-device output quality was looked at on two notes only.
 - **CI on GitHub.** Runs only after the push.
 - **iPhone Safari.** Not recorded as checked.
 - **Two real devices in one circle on a real project** (invite, join, sync, offline, leave). Covered

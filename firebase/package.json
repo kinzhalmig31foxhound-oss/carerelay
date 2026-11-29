@@ -8,7 +8,8 @@
   "scripts": {
     "test:rules": "vitest run --dir tests/rules",
     "test:rules:emu": "firebase emulators:exec --only firestore,auth --project demo-carerelay \"npx vitest run --dir tests/rules\"",
-    "check:config": "node tests/check-config.mjs"
+    "check:config": "node tests/check-config.mjs",
+    "stage:hosting": "node ../scripts/stage-hosting.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",

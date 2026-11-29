@@ -1,5 +1,10 @@
 # CareRelay demo video script
 
+> **Update 29 Nov 2026, before recording:** the owner's Chrome 158 now runs Gemini Nano (notes show
+> **On this device**). Scenes 0:27-1:15 and the line "This laptop can't run Gemini Nano" (also in
+> `captions.srt`) are no longer true on that laptop and must be rewritten first, as the rule below
+> says. Until then, do not record scenes 3 and 4 as written.
+
 Length: 2:48 (limit 2:50). English narration. Captions: [captions.srt](captions.srt), which matches the
 narration below word for word.
 

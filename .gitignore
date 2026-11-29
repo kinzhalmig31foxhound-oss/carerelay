@@ -52,3 +52,5 @@ Thumbs.db
 
 # The hackathon guide holds personal context: kept on this laptop only, never pushed.
 docs/MASTER_GUIDE.*
+# Staged copy of web/dist for Firebase Hosting (scripts/stage-hosting.mjs).
+firebase/hosting-public/

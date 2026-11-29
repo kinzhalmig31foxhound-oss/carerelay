@@ -129,9 +129,11 @@ CareRelay is not a medical device and does not give medical advice.
   timeout for the digest, twice, and its free tier allows only 20 requests a day. We switched the
   default to `gemini-3.5-flash-lite` for all cloud features, kept the model switchable in Remote
   Config, and added a one-time fallback to the fast model.
-- **No hardware for Gemini Nano.** Our development laptop cannot run it. We built the on-device path
-  behind a model port, tested it with a fake model and a fake `LanguageModel` global, and are honest
-  that it has not run on real hardware.
+- **Gemini Nano arrived late.** For almost the whole build our Chrome sent notes to the cloud, so we
+  built the on-device path behind a model port and tested it with a fake model and a fake
+  `LanguageModel` global. On 29 Nov, Chrome 158 on the same laptop reported the model available and
+  our real notes ran on the device: about a minute for the first (model loading), 15 seconds for the
+  next. Handoff and digest have not been run on the device.
 - **Redaction is hard.** Security review found leaks through Urdu and Arabic-Indic digits, invisible
   characters, full-width text, decomposed accents and numbers glued to short numbers. We fixed them,
   made every pattern bounded, and made the shield fail closed. We also learned not to use NFKC
@@ -189,8 +191,8 @@ DECISIONS.md 26 Nov). Android is not submitted, so `kotlin` and `jetpack-compose
 Before pasting, confirm each remaining tag matches what actually ships.
 
 - firebase-ai-logic
-- gemini-nano (the on-device path is implemented; it has not run on real hardware, and the text
-  above says so)
+- gemini-nano (notes ran on the device in Chrome 158 on 29 Nov; handoff and digest on the device
+  are not tested, and the text above says so)
 - gemini
 - firestore
 - firebase-auth
@@ -239,5 +241,6 @@ No credentials needed. Paste this (it is the short form of `docs/JUDGES.md`):
 
 On-device Gemini Nano works only in desktop Chrome on supported hardware
 (https://developer.chrome.com/docs/ai/get-started). The on-device path is implemented and unit-tested
-but has not been run on real hardware by us. Without it, the app uses the cloud with names hidden or,
+and ran real notes in Chrome 158 on 29 Nov (handoff and digest on the device are not tested). Without
+it, the app uses the cloud with names hidden or,
 in Private only mode, plain notes. Not medical advice.
