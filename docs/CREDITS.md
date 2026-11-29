@@ -32,3 +32,5 @@ The people in the photos are not CareRelay users; the photos only set the mood o
 
 - `web/public/og-image.jpg`: a card made for CareRelay (logo, headline, feature pills) around a crop
   of `care-hero-1600.webp` (credit above).
+- `docs/media/devpost-thumbnail.png` (Devpost thumbnail): made for CareRelay with the app's fonts and
+  colours around a crop of `care-hero-1600.webp` (credit above).

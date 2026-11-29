@@ -1,6 +1,6 @@
 # CareRelay - Devpost submission text
 
-Status: ready to paste. Still to add: the YouTube link and the thumbnail file. Structure follows MASTER_GUIDE 16.4.
+Status: ready to paste. Still to add: the YouTube link. Structure follows MASTER_GUIDE 16.4.
 Every fact comes from the code, `docs/TESTING.md`, `docs/DECISIONS.md`, `docs/STATUS.md` or the
 sourced numbers in guide section 3.1. There is no `docs/TEST_REPORT.md` and no `docs/BENCHMARK.md`:
 the benchmark page (F13) was cut, so no benchmark numbers may be claimed. No feature or number may be
@@ -216,9 +216,9 @@ Before pasting, confirm each remaining tag matches what actually ships.
 ## Thumbnail
 
 - Aspect ratio 3:2 (e.g. 1500 x 1000 PNG), max 5 MB.
-- Content: the web app on a laptop and a phone, with the source chip visible. Fictional demo data
+- File: `docs/media/devpost-thumbnail.png` (1500 x 1000 PNG, about 0.9 MB): the welcome photo, the
+  headline and both source chips (**On this device**, **Google Cloud, names hidden**). Fictional data
   only.
-- File: TODO
 
 ---
 
