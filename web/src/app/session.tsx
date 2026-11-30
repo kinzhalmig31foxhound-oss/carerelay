@@ -15,6 +15,7 @@ import {
 import type { ConsentFn } from '../model';
 import { SessionContext, type PendingConsent, type Session } from './session-context';
 import { sentTexts } from './sent-texts';
+import { markKnownVisitor } from './welcome-visit';
 import { getProfile, getLocalActiveCircleId, setActiveCircle, type Profile } from '../data/profile';
 import { useCircle, useDataCtx, useMembers, useMemberships, useOnline } from '../data/hooks';
 import { resumePendingDelete } from '../data/circles';
@@ -58,6 +59,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ctx) return undefined;
+    markKnownVisitor(); // signed in once: next visits use the short loading screen
     let alive = true;
     getProfile(ctx).then(
       (profile) => {

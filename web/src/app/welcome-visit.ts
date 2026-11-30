@@ -38,3 +38,27 @@ export function markWelcomeShown(): void {
     // Storage blocked: nothing to remember.
   }
 }
+
+/**
+ * First visit in this browser (30 Nov): the anonymous sign-in, the App Check token and the first
+ * Firestore read can take 10-20 s for a brand-new visitor, so the welcome site is shown at once
+ * instead of "Loading" (it needs no data; its buttons wait until sign-in is done). Set once this
+ * browser has signed in; returning visitors keep the short loading screen and go to their circle.
+ */
+const VISITED_KEY = 'carerelay.visited.v1';
+
+export function knownVisitor(): boolean {
+  try {
+    return window.localStorage.getItem(VISITED_KEY) === '1';
+  } catch {
+    return true; // storage blocked: keep the old behaviour
+  }
+}
+
+export function markKnownVisitor(): void {
+  try {
+    window.localStorage.setItem(VISITED_KEY, '1');
+  } catch {
+    // Storage blocked: nothing to remember.
+  }
+}

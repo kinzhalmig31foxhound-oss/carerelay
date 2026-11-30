@@ -49,3 +49,14 @@ describe('welcome shown in this tab', () => {
     }).not.toThrow();
   });
 });
+
+describe('known visitor (first visit gets the welcome site at once)', () => {
+  it('is false until this browser has signed in once, then true', async () => {
+    const { knownVisitor, markKnownVisitor } = await import('./welcome-visit');
+    window.localStorage.removeItem('carerelay.visited.v1');
+    expect(knownVisitor()).toBe(false);
+    markKnownVisitor();
+    expect(knownVisitor()).toBe(true);
+    window.localStorage.removeItem('carerelay.visited.v1');
+  });
+});

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { renderRoute } from '../../test/renderRoute';
 import { setViewportWidth } from '../../test/viewport';
 import { strings } from '../../strings';
+import { fakeSession } from '../../test/fakeSession';
 
 const navLabels = [strings.nav.log, strings.nav.timeline, strings.nav.handoff, strings.nav.more];
 
@@ -114,5 +115,24 @@ describe('AppShell (MASTER_GUIDE 9.5)', () => {
     for (const button of within(screen.getByRole('banner')).getAllByRole('button')) {
       expect(button).toHaveClass('cr-touch');
     }
+  });
+});
+
+describe('first visit while signing in (30 Nov)', () => {
+  it('a first-time visitor sees the welcome site at once, not "Loading"', async () => {
+    window.localStorage.removeItem('carerelay.visited.v1');
+    const { router } = await renderRoute('/', { session: fakeSession({ booting: true, ctx: null }) });
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/onboarding');
+    });
+    expect(screen.queryByText(strings.loading)).toBeNull();
+  });
+
+  it('a returning visitor keeps the short loading screen (then goes to their circle)', async () => {
+    window.localStorage.setItem('carerelay.visited.v1', '1');
+    const { router } = await renderRoute('/', { session: fakeSession({ booting: true, ctx: null }) });
+    expect(await screen.findByText(strings.loading)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    window.localStorage.removeItem('carerelay.visited.v1');
   });
 });

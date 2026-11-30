@@ -9,7 +9,12 @@ import { Sheet } from '../components/Sheet';
 import { Button } from '../components/Button';
 import { DemoBanner, OfflineBanner } from '../components/Banner';
 import { useOptionalSession } from '../../app/session-context';
-import { demoOnly, markWelcomeShown, welcomeShownThisTab } from '../../app/welcome-visit';
+import {
+  demoOnly,
+  knownVisitor,
+  markWelcomeShown,
+  welcomeShownThisTab,
+} from '../../app/welcome-visit';
 import { CircleGone } from './CircleGone';
 
 // Timeline list pane is only needed in the expanded layout; keep it out of the initial bundle.
@@ -214,7 +219,11 @@ export function AppShell() {
   // Firebase / anonymous sign-in failed (e.g. offline on the very first visit): say so, offer a retry.
   if (session?.startError) return <StartError />;
   // Signing in or reading the circle list: a calm loading screen instead of an empty shell.
-  if (session?.booting) return <Loading />;
+  // A first-time visitor gets the welcome site at once instead (it needs no data; 30 Nov).
+  if (session?.booting) {
+    if (pathname === '/' && !knownVisitor()) return <Navigate to="/onboarding" replace />;
+    return <Loading />;
+  }
   // No circle yet (first visit, or the last circle was left/deleted): onboarding first (10.1).
   if (session?.ctx && !session.membershipsLoading && session.memberships.length === 0) {
     return <Navigate to="/onboarding" replace />;
