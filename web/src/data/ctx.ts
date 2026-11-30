@@ -27,6 +27,10 @@ export function getDataCtx(): Promise<DataCtx> {
     .then(async (fb) => {
       const { db } = fb.initFirebase();
       const user = await fb.ensureSignedIn();
+      // App Check for AI runs on its own app; start it now in the background (never awaited).
+      setTimeout(() => {
+        fb.warmAI();
+      }, 0);
       return { db, uid: user.uid };
     })
     .catch((error: unknown) => {

@@ -60,8 +60,12 @@ Commands and details: [TESTING.md](TESTING.md).
 ## App Check
 
 - Web: reCAPTCHA Enterprise provider with a score-based website key
-  (`ReCaptchaEnterpriseProvider` in `web/src/firebase.ts`). App Check starts before any other
-  Firebase service, so every AI request carries a token. Tokens refresh automatically.
+  (`ReCaptchaEnterpriseProvider` in `web/src/firebase.ts`). Since 30 Nov App Check runs on a second
+  Firebase app (`carerelay-ai`, same project) that only Firebase AI Logic uses: it starts before AI
+  Logic on that app, so every AI request carries a token, and it is warmed up right after sign-in.
+  Auth, Firestore and Remote Config run on the main app without App Check (none of them enforce it),
+  so a slow or blocked reCAPTCHA can no longer stop the sign-in or the family data. Tokens refresh
+  automatically.
 - Firebase AI Logic enforces App Check automatically (Firebase docs, checked 26 Nov 2026).
 - **Debug tokens only in development.** The debug provider is switched on only in development builds
   (the Vite dev server on localhost). Production builds never set it. The SDK prints the token in the
@@ -156,9 +160,9 @@ These are open or accepted. None is hidden by the UI.
    the project's free-tier quota (for `gemini-3.5-flash-lite`: 15 requests per minute, 500 per day)
    is the hard cap: a heavy user could use up the day's quota, and cloud features would then fall
    back to plain notes for everyone until it resets.
-7. **App Check for Firestore is not enforced yet.** Enforcement for Cloud Firestore was planned as a
-   later step (OWNER_CONSOLE_STEPS.md, B4) and is not confirmed. The security rules are the main
-   control for data.
+7. **App Check for Firestore is not enforced.** Firestore and Auth requests carry no App Check token
+   (they run on the main app, see App Check above). Enforcing App Check for them later means adding
+   App Check to the main app again. The security rules are the main control for data.
 8. **CSP is report-only.** Its `frame-src` now names the real project. A first visit in a fresh
    Chrome profile (30 Nov) logged report-only violations of `trusted-types default`: the Firebase SDK
    creates a policy named `firebase-js-sdk-policy`, reCAPTCHA creates `goog#html` and its script URL

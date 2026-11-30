@@ -1,13 +1,19 @@
 // Firebase init (MASTER_GUIDE 11.2, 11.3, 8.5, 8.6, 8.8). Modular imports only (11.1).
 //
-// Order matters (11.3): initializeApp -> App Check -> Auth -> Firestore -> (async) Remote Config;
-// AI is created lazily on first use, after App Check, so every AI request carries an App Check token.
+// Two Firebase apps for the same project (30 Nov):
+//  - the main app: Auth -> Firestore -> (async) Remote Config. No App Check here: those services do
+//    not enforce it, and with App Check on this app the anonymous sign-in and every Firestore read
+//    waited for the reCAPTCHA token, which took 7 to 90+ s for brand-new visitors (the app showed
+//    "could not start").
+//  - the AI app (AI_APP_NAME): App Check (reCAPTCHA Enterprise) first, then Firebase AI Logic,
+//    which enforces App Check. Every AI request still carries an App Check token. warmAI() starts
+//    it in the background right after sign-in, so the first cloud request rarely waits.
 //
 // This module is loaded with a dynamic import (see main.tsx) so the Firebase SDK stays out of the
 // initial JS chunk (11.3 performance budget). Every symbol used here was checked against the
 // installed firebase@13.4.0 typings and the official docs (see the P1-W2 report).
 
-import { initializeApp, type FirebaseApp } from 'firebase/app';
+import { initializeApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check';
 import {
   browserLocalPersistence,
@@ -44,8 +50,8 @@ export const RC_FETCH_INTERVAL_RELEASE_MS = 12 * 60 * 60 * 1000;
 
 export interface FirebaseServices {
   app: FirebaseApp;
-  /** null when App Check was skipped (emulators, or VITE_RECAPTCHA_KEY missing). */
-  appCheck: AppCheck | null;
+  /** The project config, reused by the AI app. */
+  options: FirebaseOptions;
   auth: Auth;
   db: Firestore;
   /** "emulator" | "dev" | "prod" */
@@ -53,6 +59,16 @@ export interface FirebaseServices {
 }
 
 let services: FirebaseServices | undefined;
+
+/** Name of the second Firebase app that only Firebase AI Logic uses (same project and config). */
+export const AI_APP_NAME = 'carerelay-ai';
+
+export interface AIApp {
+  app: FirebaseApp;
+  /** null when App Check was skipped (emulators, or VITE_RECAPTCHA_KEY missing). */
+  appCheck: AppCheck | null;
+}
+let aiApp: AIApp | undefined;
 let remoteConfigPromise: Promise<RemoteConfig | null> | undefined;
 let aiPromise: Promise<AI> | undefined;
 
@@ -60,7 +76,7 @@ function devWarn(message: string, error?: unknown) {
   if (import.meta.env.DEV) console.warn(`[firebase] ${message}`, ...(error ? [error] : []));
 }
 
-/** App Check (8.6). Must run before any other Firebase service is created or used. */
+/** App Check (8.6), on the AI app only. Runs before Firebase AI Logic is created on that app. */
 function startAppCheck(app: FirebaseApp, siteKey: string | undefined): AppCheck | null {
   if (!siteKey) {
     devWarn(
@@ -92,13 +108,10 @@ export function initFirebase(): FirebaseServices {
   });
   const useEmulators = selected.kind === 'emulator';
 
-  // 1. App
+  // 1. App (no App Check on this app: see the file header)
   const app = initializeApp(selected.options);
 
-  // 2. App Check, before any other service (11.3).
-  const appCheck = useEmulators ? null : startAppCheck(app, env.VITE_RECAPTCHA_KEY);
-
-  // 3. Auth. initializeAuth without a popup/redirect resolver keeps that code out of the bundle;
+  // 2. Auth. initializeAuth without a popup/redirect resolver keeps that code out of the bundle;
   //    a later Google sign-in passes browserPopupRedirectResolver to signInWithPopup itself.
   const auth = initializeAuth(app, {
     persistence: [indexedDBLocalPersistence, browserLocalPersistence],
@@ -109,15 +122,37 @@ export function initFirebase(): FirebaseServices {
     });
   }
 
-  // 4. Firestore with multi-tab IndexedDB cache (11.1). Where IndexedDB is missing the SDK
+  // 3. Firestore with multi-tab IndexedDB cache (11.1). Where IndexedDB is missing the SDK
   //    logs a warning and falls back to the memory cache.
   const db = initializeFirestore(app, {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
   });
   if (useEmulators) connectFirestoreEmulator(db, EMULATOR_HOST, EMULATOR_PORTS.firestore);
 
-  services = { app, appCheck, auth, db, target: selected.kind };
+  services = { app, options: selected.options, auth, db, target: selected.kind };
   return services;
+}
+
+/**
+ * The AI app: a second Firebase app for the same project with App Check (reCAPTCHA Enterprise,
+ * auto refresh) set up before anything else on it. Created once. With emulators, no App Check.
+ */
+export function initAIApp(): AIApp {
+  if (aiApp) return aiApp;
+  const { options, target } = initFirebase();
+  const app = initializeApp(options, AI_APP_NAME);
+  const appCheck = target === 'emulator' ? null : startAppCheck(app, import.meta.env.VITE_RECAPTCHA_KEY);
+  aiApp = { app, appCheck };
+  return aiApp;
+}
+
+/** Starts App Check for AI in the background (token fetched early), without creating AI yet. */
+export function warmAI(): void {
+  try {
+    initAIApp();
+  } catch (error) {
+    devWarn('App Check for AI could not start; it will retry on the first AI request.', error);
+  }
 }
 
 /** Returns the signed-in user, signing in anonymously first if needed (8.8). */
@@ -168,7 +203,7 @@ export function loadRemoteConfig(): Promise<RemoteConfig | null> {
 export function loadAI(): Promise<AI> {
   aiPromise ??= import('firebase/ai')
     .then(({ getAI, GoogleAIBackend }) =>
-      getAI(initFirebase().app, { backend: new GoogleAIBackend() }),
+      getAI(initAIApp().app, { backend: new GoogleAIBackend() }),
     )
     .catch((error: unknown) => {
       aiPromise = undefined; // allow a retry (e.g. chunk load failed while offline)

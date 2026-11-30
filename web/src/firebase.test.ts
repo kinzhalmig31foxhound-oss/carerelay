@@ -116,24 +116,38 @@ afterEach(() => {
 const load = () => import('./firebase');
 
 describe('initFirebase (MASTER_GUIDE 11.3 init order)', () => {
-  it('initializes App Check before Auth and Firestore, with reCAPTCHA Enterprise + auto refresh', async () => {
+  it('main app: Auth then Firestore, no App Check (sign-in never waits for reCAPTCHA)', async () => {
     const { initFirebase } = await load();
     const services = initFirebase();
 
-    expect(calls).toEqual([
-      'initializeApp',
-      'ReCaptchaEnterpriseProvider',
-      'initializeAppCheck',
-      'initializeAuth',
-      'initializeFirestore',
-    ]);
+    expect(calls).toEqual(['initializeApp', 'initializeAuth', 'initializeFirestore']);
+    expect(sdk.initializeAppCheck).not.toHaveBeenCalled();
+    expect(sdk.initializeApp.mock.calls[0]?.[1]).toBeUndefined(); // the [DEFAULT] app
+    expect(services.target).toBe('dev');
+  });
+
+  it('AI app: a second app for the same project, App Check (reCAPTCHA Enterprise + auto refresh) first, once', async () => {
+    const { initFirebase, initAIApp, AI_APP_NAME } = await load();
+    const main = initFirebase();
+    calls.length = 0;
+    const ai = initAIApp();
+    expect(initAIApp()).toBe(ai);
+
+    expect(calls).toEqual(['initializeApp', 'ReCaptchaEnterpriseProvider', 'initializeAppCheck']);
+    expect(sdk.initializeApp).toHaveBeenLastCalledWith(main.options, AI_APP_NAME);
     expect(sdk.ReCaptchaEnterpriseProvider).toHaveBeenCalledWith('test-site-key');
     expect(sdk.initializeAppCheck).toHaveBeenCalledWith(fakeApp, {
       provider: { siteKey: 'test-site-key' },
       isTokenAutoRefreshEnabled: true,
     });
-    expect(services.appCheck).not.toBeNull();
-    expect(services.target).toBe('dev');
+    expect(ai.appCheck).not.toBeNull();
+  });
+
+  it('warmAI starts App Check for AI without creating the AI instance', async () => {
+    const { warmAI } = await load();
+    warmAI();
+    expect(sdk.initializeAppCheck).toHaveBeenCalledTimes(1);
+    expect(sdk.getAI).not.toHaveBeenCalled();
   });
 
   it('uses the dev config by default and prod only when VITE_FIREBASE_ENV=prod', async () => {
@@ -157,15 +171,15 @@ describe('initFirebase (MASTER_GUIDE 11.3 init order)', () => {
       calls.push(`initializeAppCheck(debug=${String(globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN)})`);
       return {};
     });
-    const { initFirebase } = await load();
-    initFirebase();
+    const { initAIApp } = await load();
+    initAIApp();
     expect(calls).toContain('initializeAppCheck(debug=true)');
   });
 
   it('never sets the App Check debug flag outside DEV', async () => {
     vi.stubEnv('DEV', false);
-    const { initFirebase } = await load();
-    initFirebase();
+    const { initAIApp } = await load();
+    initAIApp();
     expect(sdk.initializeAppCheck).toHaveBeenCalledTimes(1);
     expect(globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN).toBeUndefined();
   });
@@ -173,22 +187,22 @@ describe('initFirebase (MASTER_GUIDE 11.3 init order)', () => {
   it('skips App Check with a DEV-only warning when VITE_RECAPTCHA_KEY is missing, and does not crash', async () => {
     vi.stubEnv('VITE_RECAPTCHA_KEY', '');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { initFirebase } = await load();
-    const services = initFirebase();
+    const { initAIApp } = await load();
+    const ai = initAIApp();
 
-    expect(services.appCheck).toBeNull();
+    expect(ai.appCheck).toBeNull();
     expect(sdk.initializeAppCheck).not.toHaveBeenCalled();
     expect(globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(calls).toEqual(['initializeApp', 'initializeAuth', 'initializeFirestore']);
+    expect(calls).toEqual(['initializeApp', 'initializeAuth', 'initializeFirestore', 'initializeApp']);
   });
 
   it('stays silent about a missing key outside DEV', async () => {
     vi.stubEnv('VITE_RECAPTCHA_KEY', '');
     vi.stubEnv('DEV', false);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { initFirebase } = await load();
-    expect(initFirebase().appCheck).toBeNull();
+    const { initAIApp } = await load();
+    expect(initAIApp().appCheck).toBeNull();
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -214,7 +228,7 @@ describe('initFirebase (MASTER_GUIDE 11.3 init order)', () => {
   it('VITE_USE_EMULATORS=1: demo project, emulators on 9099/8080, no App Check, even if prod is set', async () => {
     vi.stubEnv('VITE_USE_EMULATORS', '1');
     vi.stubEnv('VITE_FIREBASE_ENV', 'prod');
-    const { initFirebase } = await load();
+    const { initFirebase, initAIApp } = await load();
     const services = initFirebase();
 
     expect(services.target).toBe('emulator');
@@ -235,6 +249,8 @@ describe('initFirebase (MASTER_GUIDE 11.3 init order)', () => {
       'initializeFirestore',
       'connectFirestoreEmulator',
     ]);
+    expect(initAIApp().appCheck).toBeNull();
+    expect(sdk.initializeAppCheck).not.toHaveBeenCalled();
   });
 
   it('does not connect emulators for real projects', async () => {
@@ -269,7 +285,7 @@ describe('loadRemoteConfig (8.5)', () => {
     expect(rc).toBe(fakeRemoteConfig);
     expect(fakeRemoteConfig.defaultConfig).toEqual(remoteConfigDefaultsJson);
     expect(fakeRemoteConfig.settings.minimumFetchIntervalMillis).toBe(0);
-    expect(calls.indexOf('initializeAppCheck')).toBeLessThan(calls.indexOf('getRemoteConfig'));
+    expect(calls).not.toContain('initializeAppCheck'); // Remote Config never waits for reCAPTCHA
     expect(calls.at(-1)).toBe('fetchAndActivate');
   });
 
@@ -310,12 +326,13 @@ describe('loadAI (11.3)', () => {
     expect(sdk.getAI).not.toHaveBeenCalled();
   });
 
-  it('creates getAI(app, { backend: new GoogleAIBackend() }) after App Check, once', async () => {
-    const { loadAI } = await load();
+  it('creates getAI(AI app, { backend: new GoogleAIBackend() }) after App Check on that app, once', async () => {
+    const { loadAI, AI_APP_NAME } = await load();
     const [a, b] = await Promise.all([loadAI(), loadAI()]);
     expect(a).toBe(b);
     expect(sdk.getAI).toHaveBeenCalledTimes(1);
     expect(sdk.getAI).toHaveBeenCalledWith(fakeApp, { backend: { backendType: 'GOOGLE_AI' } });
+    expect(sdk.initializeApp).toHaveBeenLastCalledWith(expect.anything(), AI_APP_NAME);
     expect(calls.indexOf('initializeAppCheck')).toBeLessThan(calls.indexOf('getAI'));
   });
 });

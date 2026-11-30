@@ -49,7 +49,7 @@ describe.skipIf(!emulatorsUp)('Firebase on emulators (P1-W2)', () => {
     // Safety: never talk to a real project from tests.
     expect(services.target).toBe('emulator');
     expect(services.app.options.projectId).toBe('demo-carerelay');
-    expect(services.appCheck).toBeNull();
+    expect(mod.initAIApp().appCheck).toBeNull(); // no App Check with emulators
   });
 
   afterAll(async () => {

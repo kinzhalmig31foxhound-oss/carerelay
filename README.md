@@ -144,7 +144,7 @@ web/        React 19 + Vite 8 + TypeScript 6 + Tailwind 4 web app
                 Redaction Shield, red flags, validation, compaction, fallbacks, ledger, settings
   src/data/     Firestore reads and writes, exactly as docs/CLIENT_WRITE_CONTRACT.md
   src/ui/       screens (Onboarding, Join, Log, Timeline, Handoff, Digest, More) and components
-  src/firebase.ts   Firebase init: App Check -> Auth -> Firestore -> Remote Config -> AI (lazy)
+  src/firebase.ts   Firebase init: main app (Auth -> Firestore -> Remote Config); AI app (App Check -> AI, lazy)
 shared/     platform-neutral contract: prompts, JSON schemas, redaction rules, red-flag phrases,
             demo seed, Remote Config defaults, design tokens, test vectors and their tests
 firebase/   firestore.rules, indexes, Remote Config template, firebase.json (Hosting headers,
