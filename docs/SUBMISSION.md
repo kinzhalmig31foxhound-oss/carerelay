@@ -243,6 +243,6 @@ No credentials needed. Paste this (it is the short form of `docs/JUDGES.md`):
 
 On-device Gemini Nano works only in desktop Chrome on supported hardware
 (https://developer.chrome.com/docs/ai/get-started). The on-device path is implemented and unit-tested
-and ran real notes in Chrome 158 on 29 Nov (handoff and digest on the device are not tested). Without
-it, the app uses the cloud with names hidden or,
-in Private only mode, plain notes. Not medical advice.
+and ran real notes, a handoff and a partial digest in Chrome 158 on 29 Nov (each took about a minute).
+Without it, the app uses the cloud with names hidden or, in Private only mode, plain notes. Not medical
+advice.
