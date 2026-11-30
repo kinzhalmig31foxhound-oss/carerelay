@@ -33,7 +33,7 @@ Yes (created during the hackathon period).
 
 ## Submitter type
 
-Individual
+Team (two members). Every team member must be added to the project on Devpost (rules: Project Team).
 
 ---
 
