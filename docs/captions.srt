@@ -1,128 +1,91 @@
 1
-00:00:00,500 --> 00:00:04,943
-Sixty-three million adults in the US care
-for a family member.
+00:00:00,250 --> 00:00:04,624
+Sixty-three million adults in the US care for a family member.
 
 2
-00:00:05,043 --> 00:00:09,900
-When several people share that care, the
-danger is in the handoff.
+00:00:04,924 --> 00:00:09,602
+When several people share that care, the danger is in the handoff.
 
 3
-00:00:10,500 --> 00:00:15,329
-CareRelay is a private care log for one
-family.
+00:00:10,550 --> 00:00:14,074
+CareRelay is a private care log for one family.
 
 4
-00:00:15,429 --> 00:00:18,067
+00:00:14,374 --> 00:00:16,798
 I'll open the demo circle.
 
 5
-00:00:18,167 --> 00:00:19,162
+00:00:17,098 --> 00:00:18,797
 No sign-up.
 
 6
-00:00:19,262 --> 00:00:21,900
+00:00:19,097 --> 00:00:21,481
 Every name here is fictional.
 
 7
-00:00:22,500 --> 00:00:26,182
-I type a quick note.
+00:00:22,350 --> 00:00:24,419
+CareRelay is hybrid.
 
 8
-00:00:26,282 --> 00:00:37,528
-This laptop can run Gemini Nano in Chrome,
-so Firebase AI Logic organizes the note
+00:00:24,719 --> 00:00:34,982
+In Smart mode, when Chrome can run Gemini Nano on a laptop, Firebase AI Logic organizes the note right on the device, with no cloud AI call.
 
 9
-00:00:37,628 --> 00:00:41,310
-right here, on the device.
+00:00:35,282 --> 00:00:39,936
+On devices that can't, it asks first before using the cloud.
 
 10
-00:00:41,410 --> 00:00:46,605
-No AI request goes to the cloud.
-
-11
-00:00:46,705 --> 00:00:51,900
-The chip shows where it was made.
-
-12
-00:00:52,500 --> 00:00:56,702
+00:00:40,850 --> 00:00:44,214
 Most family phones can't run Gemini Nano.
 
+11
+00:00:44,514 --> 00:00:51,417
+So here, CareRelay first hides the names and the phone number, and shows exactly what will be sent.
+
+12
+00:00:51,717 --> 00:00:56,731
+Only when I say yes does Firebase AI Logic ask Gemini in the cloud.
+
 13
-00:00:56,802 --> 00:01:05,306
-So here, CareRelay first hides the names
-and the phone number, and shows exactly
+00:00:57,031 --> 00:01:00,100
+The real names come back only on the phone.
 
 14
-00:01:05,406 --> 00:01:07,765
-what will be sent.
+00:01:03,950 --> 00:01:12,518
+At the end of a shift, one tap writes the handoff for whoever is next: since last shift, watch for, and to do.
 
 15
-00:01:07,865 --> 00:01:16,369
-Only when I say yes does Firebase AI Logic
-ask Gemini in the cloud.
+00:01:16,450 --> 00:01:21,738
+Once a week, the digest finds patterns and drafts questions for the doctor.
 
 16
-00:01:16,469 --> 00:01:21,900
-The real names come back only on the
-phone.
-
-17
-00:01:22,500 --> 00:01:36,813
-At the end of a shift, one tap writes the
-handoff for whoever is next: since last
-
-18
-00:01:36,913 --> 00:01:41,900
-shift, watch for, and to do.
-
-19
-00:01:42,500 --> 00:01:55,039
-Once a week, the digest finds patterns and
-drafts questions for the doctor.
-
-20
-00:01:55,139 --> 00:01:59,900
+00:01:22,038 --> 00:01:24,373
 It is not medical advice.
 
-21
-00:02:00,500 --> 00:02:04,832
+17
+00:01:28,250 --> 00:01:30,554
 Prefer no cloud at all?
 
-22
-00:02:04,932 --> 00:02:10,150
+18
+00:01:30,854 --> 00:01:33,668
 Private only mode never uses it.
 
-23
-00:02:10,250 --> 00:02:19,900
-And emergency words always raise this
-banner, with no AI involved.
+19
+00:01:33,968 --> 00:01:39,067
+And emergency words always raise this banner, with no AI involved.
 
-24
-00:02:20,500 --> 00:02:28,460
-The Privacy Ledger lists every cloud
-request, with counts and never the text.
+20
+00:01:39,950 --> 00:01:45,413
+The Privacy Ledger lists every cloud request, with counts and never the text.
 
-25
-00:02:28,560 --> 00:02:35,900
-And this card shows that private AI is
-ready on this laptop.
+21
+00:01:46,350 --> 00:01:54,323
+Built with Firebase AI Logic, App Check, Firestore, Authentication and Remote Config, all on free tiers.
 
-26
-00:02:36,500 --> 00:02:41,671
-Built with Firebase AI Logic, App Check,
-Firestore, Authentication and Remote
-
-27
-00:02:41,771 --> 00:02:44,067
-Config, all on free tiers.
-
-28
-00:02:44,167 --> 00:02:44,546
+22
+00:01:54,623 --> 00:01:56,112
 CareRelay.
 
-29
-00:02:44,646 --> 00:02:47,900
+23
+00:01:56,412 --> 00:01:59,507
 Private care notes your family can share.
