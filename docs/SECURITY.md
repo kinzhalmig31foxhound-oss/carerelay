@@ -159,10 +159,12 @@ These are open or accepted. None is hidden by the UI.
 7. **App Check for Firestore is not enforced yet.** Enforcement for Cloud Firestore was planned as a
    later step (OWNER_CONSOLE_STEPS.md, B4) and is not confirmed. The security rules are the main
    control for data.
-8. **CSP is report-only.** Its `frame-src` now names the real project. No violation was logged in the
-   30 Nov live test (welcome site, demo, cloud note, digest). It stays report-only until it is tested
-   on every path (Gemini Nano in Chrome, Safari, Firefox), because an enforced policy that misses a
-   reCAPTCHA or Firebase host would break the app for judges.
+8. **CSP is report-only.** Its `frame-src` now names the real project. A first visit in a fresh
+   Chrome profile (30 Nov) logged report-only violations of `trusted-types default`: the Firebase SDK
+   creates a policy named `firebase-js-sdk-policy`, reCAPTCHA creates `goog#html` and its script URL
+   is assigned without a TrustedScriptURL. Enforcing the current policy would therefore break App
+   Check and with it the cloud AI. It stays report-only until the Trusted Types directives allow those
+   policies and every path is tested (Gemini Nano in Chrome, Safari, Firefox).
 9. **No replay protection.** Limited-use App Check tokens were cut; the app uses normal session
    tokens.
 10. **Client-side only checks.** The 5-circle limit and "the last owner cannot leave" are enforced in

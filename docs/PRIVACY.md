@@ -83,6 +83,7 @@ Notes on this table:
 | "Keep my original note" choice | `localStorage` (`carerelay.keepOriginal.v1`) | Off by default |
 | Invite codes this device created (code and expiry) | `localStorage` (`carerelay.invites.v1`) | So the owner can revoke them later |
 | A note you typed but have not saved yet (one per circle) | `localStorage` (`carerelay.draft.v1.<circle id>`) | Removed when the note is saved; brings the note back after a reload |
+| "This browser has signed in before" flag | `localStorage` (`carerelay.visited.v1`) | Only decides whether the first screen is the welcome site or a short loading screen |
 | Active circle, unfinished deletes, demo state | `localStorage` | Housekeeping only |
 | Anonymous sign-in | browser storage (Firebase Auth) | No email or password |
 | reCAPTCHA (bot check for Firebase App Check) | Google, plus its `_grecaptcha` browser storage and a `_GRECAPTCHA` cookie on google.com | Google receives device and browser information to tell people from bots; the Google Privacy Policy and Terms of Service apply. CareRelay sends it no notes |
