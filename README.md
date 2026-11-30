@@ -12,7 +12,7 @@ the user has seen the exact text that will be sent.
 > pharmacist. In an emergency, call your local emergency number.
 
 - Live app: https://carerelay-hybrid-38729.web.app
-- Demo video: TODO (YouTube URL)
+- Demo video: https://www.youtube.com/watch?v=w4OwErtTtZg
 - Source code: https://github.com/kinzhalmig31foxhound-oss/carerelay
 - Two-minute tour for judges: [docs/JUDGES.md](docs/JUDGES.md)
 

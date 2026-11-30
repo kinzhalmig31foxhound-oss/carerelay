@@ -1,6 +1,6 @@
 # CareRelay - Devpost submission text
 
-Status: ready to paste. Still to add: the YouTube link. Structure follows MASTER_GUIDE 16.4.
+Status: submitted on Devpost on 1 Dec 2026 (about 01:15 PKT), before the 03:00 PKT deadline. Structure follows MASTER_GUIDE 16.4.
 Every fact comes from the code, `docs/TESTING.md`, `docs/DECISIONS.md`, `docs/STATUS.md` or the
 sourced numbers in guide section 3.1. There is no `docs/TEST_REPORT.md` and no `docs/BENCHMARK.md`:
 the benchmark page (F13) was cut, so no benchmark numbers may be claimed. No feature or number may be
@@ -213,7 +213,7 @@ Before pasting, confirm each remaining tag matches what actually ships.
 
 - Hosted URL: https://carerelay-hybrid-38729.web.app
 - GitHub repo: https://github.com/kinzhalmig31foxhound-oss/carerelay
-- YouTube video: TODO (owner uploads as Public, title "CareRelay -- #BuildHybridAI 2026")
+- YouTube video: https://www.youtube.com/watch?v=w4OwErtTtZg (Public, 2:00)
 
 ## Thumbnail
 
